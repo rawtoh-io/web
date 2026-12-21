@@ -1,0 +1,168 @@
+---
+import Seo from '../components/Seo.astro';
+import LocaleSelect from '../components/LocaleSelect';
+import '../styles/global.css';
+import { m } from '../paraglide/messages.js';
+import { getLocale, localizeHref } from '../paraglide/runtime.js';
+
+interface Props {
+	title: string;
+	// Title for search results and shares; the H1 keeps `title`.
+	seoTitle?: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+const headTitle = `${Astro.props.seoTitle ?? title} — ${m.docs_title_suffix()}`;
+
+const sections = [
+	{
+		title: null,
+		pages: [
+			{ label: m.docs_nav_why_rawtoh(), href: localizeHref('/docs/why-rawtoh') },
+			{ label: m.docs_nav_getting_started(), href: localizeHref('/docs/getting-started') },
+			{ label: m.docs_nav_concepts(), href: localizeHref('/docs/concepts') },
+			{ label: m.docs_nav_modules(), href: localizeHref('/docs/modules') },
+			{ label: m.docs_nav_scripting(), href: localizeHref('/docs/scripting') },
+			{ label: m.docs_nav_ai(), href: localizeHref('/docs/ai') },
+			{ label: m.docs_nav_storage(), href: localizeHref('/docs/storage') },
+			{ label: m.docs_nav_security(), href: localizeHref('/docs/security') },
+		],
+	},
+	{
+		title: m.docs_nav_modules(),
+		pages: [
+			{ label: 'Twitch', href: localizeHref('/docs/modules/twitch') },
+			{ label: 'OBS', href: localizeHref('/docs/modules/obs') },
+			{ label: 'Discord', href: localizeHref('/docs/modules/discord') },
+			{ label: 'Cron', href: localizeHref('/docs/modules/cron') },
+			{ label: m.docs_nav_board(), href: localizeHref('/docs/modules/board') },
+			{ label: m.docs_nav_create_your_own(), href: localizeHref('/docs/modules/create-your-own') },
+		],
+	},
+];
+
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
+---
+
+<html lang={getLocale()}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{headTitle}</title>
+		<meta name="description" content={description} />
+		<Seo title={headTitle} description={description} localized />
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" type="image/svg+xml" href="/logo.svg" />
+	</head>
+	<body class="dark bg-background text-foreground min-h-screen">
+		<header class="border-b border-border sticky top-0 bg-background/80 backdrop-blur-sm z-10">
+			<div class="max-w-6xl mx-auto px-6 h-14 flex items-center gap-6">
+				<a href={localizeHref('/')} class="flex items-center gap-2 font-semibold text-foreground hover:text-primary transition-colors">
+					<img src="/logo.svg" alt="Rawtoh" class="h-6 w-6" />
+					Rawtoh
+				</a>
+				<span class="text-muted-foreground">/</span>
+				<a href={localizeHref('/docs/getting-started')} class="text-sm text-muted-foreground hover:text-foreground transition-colors">{m.docs_header_link()}</a>
+				<LocaleSelect client:load className="ml-auto" />
+			</div>
+		</header>
+
+		<div class="md:hidden border-b border-border sticky top-[57px] bg-background/80 backdrop-blur-sm z-10">
+			<button id="docs-menu-open" type="button" aria-haspopup="dialog" aria-controls="docs-menu" class="w-full max-w-6xl mx-auto px-6 h-12 flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4" aria-hidden="true">
+					<path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" />
+				</svg>
+				{m.docs_menu_open()}
+			</button>
+		</div>
+
+		<!-- A native modal dialog, docked to the left edge: focus trap, Escape
+		     and the backdrop come with it. -->
+		<dialog id="docs-menu" aria-label={m.docs_menu_open()} class="md:hidden m-0 left-0 top-0 h-dvh max-h-dvh w-72 max-w-[85vw] p-0 border-r border-border bg-background text-foreground backdrop:bg-black/60 open:animate-in open:slide-in-from-left open:duration-200">
+			<div class="h-14 px-6 flex items-center justify-between border-b border-border">
+				<span class="text-sm font-semibold">{m.docs_menu_title()}</span>
+				<button id="docs-menu-close" type="button" aria-label={m.docs_menu_close()} class="-mr-2 p-2 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4" aria-hidden="true">
+						<path d="M6 6l12 12" /><path d="M18 6L6 18" />
+					</svg>
+				</button>
+			</div>
+			<nav class="px-3 py-4 space-y-4 h-[calc(100dvh-3.5rem)] overflow-y-auto">
+				{sections.map((section) => (
+					<div>
+						{section.title && (
+							<div class="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{section.title}</div>
+						)}
+						<ul class="space-y-1">
+							{section.pages.map(({ label, href }) => (
+								<li>
+									<a
+										href={href}
+										class:list={[
+											'block px-3 py-1.5 rounded-md text-sm transition-colors',
+											currentPath === href
+												? 'bg-secondary text-foreground font-medium'
+												: 'text-muted-foreground hover:text-foreground hover:bg-secondary/50',
+										]}
+									>
+										{label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+			</nav>
+		</dialog>
+
+		<script>
+			const menu = document.getElementById('docs-menu') as HTMLDialogElement;
+			document.getElementById('docs-menu-open')?.addEventListener('click', () => menu.showModal());
+			document.getElementById('docs-menu-close')?.addEventListener('click', () => menu.close());
+			// The dialog's own box is fully covered by its content, so a click
+			// that lands on the dialog element itself hit the backdrop.
+			menu.addEventListener('click', (e) => {
+				if (e.target === menu) menu.close();
+			});
+		</script>
+
+		<div class="max-w-6xl mx-auto px-6 flex gap-10 py-10">
+			<nav class="hidden md:block w-56 shrink-0">
+				<div class="sticky top-24 space-y-6">
+					{sections.map((section) => (
+						<div>
+							{section.title && (
+								<div class="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{section.title}</div>
+							)}
+							<ul class="space-y-1">
+								{section.pages.map(({ label, href }) => (
+									<li>
+										<a
+											href={href}
+											class:list={[
+												'block px-3 py-1.5 rounded-md text-sm transition-colors',
+												currentPath === href
+													? 'bg-secondary text-foreground font-medium'
+													: 'text-muted-foreground hover:text-foreground hover:bg-secondary/50',
+											]}
+										>
+											{label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					))}
+				</div>
+			</nav>
+
+			<main class="min-w-0 flex-1">
+				<h1 class="text-3xl font-semibold text-foreground mb-2">{title}</h1>
+				<p class="text-lg text-muted-foreground mt-1 mb-10">{description}</p>
+				<slot />
+			</main>
+		</div>
+	</body>
+</html>

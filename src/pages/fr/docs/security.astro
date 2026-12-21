@@ -1,0 +1,81 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const localObs = [
+  '# OBS → Outils → Paramètres du serveur WebSocket : activer, noter le mot de passe',
+  '# Rawtoh → Modules → Instances → créer une instance → copier le jeton d’enrôlement',
+  "module-local-obs --state-dir ~/.config/rawtoh-obs --obs-password '...' --enroll rth_e_...",
+  '# lancements suivants',
+  "module-local-obs --state-dir ~/.config/rawtoh-obs --obs-password '...'",
+].join('\n');
+---
+
+<DocsLayout title="Sécurité et fiabilité" description="Où tournent vos scripts, ce que vous nous confiez, et ce qui se passe quand quelque chose tombe.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh est un service hébergé qui détient les clés de votre chaîne et exécute votre code. Cette page dit clairement comment ce code est isolé, où vivent vos identifiants, et ce qui casse (et ce qui ne casse pas) quand un maillon tombe.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Où tournent vos scripts</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les déclencheurs et les actions s’exécutent sur les serveurs de Rawtoh, dans un runtime JavaScript dédié. Chaque exécution reçoit son propre <strong class="text-foreground">bac à sable isolé</strong>, configuré avec des limites strictes. Les scripts n’ont ni système de fichiers, ni réseau propre, ni accès aux autres organisations : tout ce qu’ils peuvent faire passe par les globales <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rawtoh</code> (modules, stockage, logs).
+	</p>
+	<table class="w-full text-sm mb-4">
+		<thead>
+			<tr class="border-b border-border text-left text-muted-foreground">
+				<th class="px-3 py-2 font-medium">Limite</th>
+				<th class="px-3 py-2 font-medium">Valeur</th>
+			</tr>
+		</thead>
+		<tbody class="text-muted-foreground">
+			<tr class="border-b border-border"><td class="px-3 py-2">Délai d’une condition de déclencheur</td><td class="px-3 py-2">5 secondes</td></tr>
+			<tr class="border-b border-border"><td class="px-3 py-2">Délai d’une action</td><td class="px-3 py-2">30 secondes</td></tr>
+			<tr class="border-b border-border"><td class="px-3 py-2">Mémoire par exécution</td><td class="px-3 py-2">8 Mo</td></tr>
+			<tr class="border-b border-border"><td class="px-3 py-2">Pile par exécution</td><td class="px-3 py-2">512 Ko</td></tr>
+		</tbody>
+	</table>
+	<p class="text-muted-foreground leading-7">
+		Les délais sont appliqués à l’intérieur du runtime lui-même : un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">while (true) {}</code> est arrêté comme n’importe quoi d’autre. Un script qui dépasse le délai ou plante est enregistré comme processus en erreur ; son bac à sable est jeté et un neuf prend sa place. Les autres automatisations, les vôtres comme celles des autres, continuent de tourner.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Aucun événement perdu</h2>
+	<p class="text-muted-foreground leading-7">
+		Chaque événement passe par une file persistante. Le runtime n’acquitte un message qu’une fois l’événement et les processus qu’il a lancés écrits en base : un plantage en cours d’exécution ne perd jamais un événement acquitté, la file le livre à nouveau. La livraison est au moins une fois et l’insertion de l’événement est idempotente, donc une relivraison ne crée pas de doublon. Les cooldowns (throttle et debounce) vivent dans la même file partagée, si bien que plusieurs workers se coordonnent sans qu’aucun ne soit un point de défaillance unique.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce que vous nous confiez</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Jetons Twitch et Discord</strong>: stockés sur le serveur du module, limités à votre organisation, et envoyés uniquement au fournisseur auquel ils appartiennent. Révocables à tout moment depuis Twitch ou Discord, ou en supprimant le compte dans le module.</li>
+		<li><strong class="text-foreground">Mot de passe WebSocket d’OBS</strong>: stocké sur le serveur du module OBS, jamais dans le stockage du navigateur. Avec le module OBS local, il ne quitte jamais votre machine.</li>
+		<li><strong class="text-foreground">Clés d’IA que vous apportez</strong>: stockées par organisation et utilisées uniquement pour appeler le fournisseur choisi. La clé de la plateforme n’est jamais exposée aux scripts.</li>
+		<li><strong class="text-foreground">Paires de clés des modules</strong>: chaque instance de module s’authentifie avec une paire de clés Ed25519 ; les clés privées sont chiffrées au repos en AES-256-GCM, liées à la ligne à laquelle elles appartiennent.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Les scripts ne voient jamais rien de tout cela. Un script s’adresse à un module par son nom ; c’est le module qui détient l’identifiant et fait l’appel.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce qui se passe quand quelque chose tombe</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7 mb-4">
+		<li>
+			<strong class="text-foreground">Rawtoh est indisponible.</strong> Les déclencheurs cessent de partir et le Tableau ne répond plus. Rien d’autre ne change : OBS continue de diffuser, votre chat continue de tourner, vos scripts et votre stockage sont intacts. Les événements que les modules ont réussi à livrer sont en file et traités à notre retour.
+		</li>
+		<li>
+			<strong class="text-foreground">L’onglet OBS est fermé, ou le PC s’est mis en veille.</strong> Les appels à OBS échouent avec une erreur explicite <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">OBS is not connected</code>, visible dans l’Activité, et reprennent dès que l’onglet revient. Pour un vrai live, utilisez le module OBS local ci-dessous plutôt qu’un onglet.
+		</li>
+		<li>
+			<strong class="text-foreground">OBS lui-même est fermé.</strong> Même erreur, et le module OBS local réessaie toutes les 5 secondes jusqu’à ce qu’OBS réponde.
+		</li>
+		<li>
+			<strong class="text-foreground">Votre script échoue.</strong> Le processus est enregistré avec l’erreur et les appels de module qui sont bien passés. Aucune autre automatisation n’est touchée.
+		</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">OBS sans onglet de navigateur</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le <strong class="text-foreground">module OBS local</strong> est un binaire unique qui tourne à côté d’OBS sur le PC de streaming. Il parle obs-websocket d’un côté et Rawtoh de l’autre, avec les mêmes événements et méthodes que le module OBS hébergé. Le navigateur est hors circuit : rien à garder ouvert, rien qu’une suspension d’onglet puisse interrompre. Il se reconnecte seul à OBS comme à Rawtoh.
+	</p>
+	<CodeBlock class="mb-4" code={localObs} />
+	<p class="text-muted-foreground leading-7">
+		Mesuré en production, un appui sur le Tableau atteint OBS en environ 60 ms de bout en bout ; un événement atteint votre script en moins de 10 ms. C’est suffisant pour des changements de scène et des shoutouts. Pour des coupes à l’image près, gardez-les sur un mélangeur local et laissez Rawtoh le piloter.
+	</p>
+</DocsLayout>

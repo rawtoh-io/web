@@ -1,0 +1,108 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const snippets = {
+  read: [
+    'import { storage } from "rawtoh"',
+    '',
+    'const count = await storage.get("sub_count")',
+    "// Returns the stored value, or undefined if the key doesn't exist",
+  ].join('\n'),
+
+  write: [
+    'import { storage } from "rawtoh"',
+    '',
+    'await storage.set("sub_count", 42)',
+    'await storage.set("last_user", { name: "alice", time: Date.now() })',
+    '// Values can be any JSON-serializable data',
+  ].join('\n'),
+
+  update: [
+    'import { storage } from "rawtoh"',
+    '',
+    '// Read-modify-write in one step. The function receives the current value',
+    '// (undefined if the key does not exist) and returns the new one.',
+    'const count = await storage.update("sub_count", (n) => (n ?? 0) + 1)',
+    '',
+    'await storage.update("seen_users", (list) => [...(list ?? []), "alice"])',
+  ].join('\n'),
+
+  practical: [
+    'import { event, module, storage } from "rawtoh"',
+    '',
+    '// Track how many times each user has used a command',
+    'const user = event.payload.username',
+    'const key = `cmd_count:${user}`',
+    '',
+    'const count = await storage.update(key, (n) => (n ?? 0) + 1)',
+    '',
+    'await module("twitch").request("chat.say", {',
+    "  message: `@${user}, you've used this command ${count} times!`",
+    '})',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Stockage" description="Un magasin clé-valeur persistant pour vos scripts d’automatisation.">
+	<p class="text-muted-foreground leading-7">
+		Le stockage est un magasin clé-valeur persistant, propre à votre organisation. Vos scripts peuvent s’en servir pour conserver des données d’une exécution à l’autre.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Qu’est-ce que c’est ?</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Chaque organisation dispose de son propre stockage — une base de données clé-valeur toute simple, où les clés sont des chaînes de caractères et les valeurs du JSON arbitraire. Le stockage persiste entre toutes les exécutions de scripts, ce qui le rend idéal pour :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Les compteurs</strong> — nombre d’abonnés, utilisation des commandes</li>
+		<li><strong class="text-foreground">Le suivi d’état</strong> — scène en cours, dernier utilisateur salué</li>
+		<li><strong class="text-foreground">La configuration</strong> — réponses personnalisées, seuils</li>
+		<li><strong class="text-foreground">Les données utilisateur</strong> — points, préférences</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Utiliser le stockage dans les scripts</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Dans le code de votre <span class="text-action-fg">action</span>, importez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code> depuis <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> :
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Lire une valeur</h3>
+	<CodeBlock class="mb-4" code={snippets.read} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Écrire une valeur</h3>
+	<CodeBlock class="mb-4" code={snippets.write} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Mettre à jour une valeur de façon atomique</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Deux <span class="text-action-fg">actions</span> peuvent s’exécuter en même temps — deux messages de chat à quelques millisecondes d’intervalle, par exemple. Un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">get</code> suivi d’un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">set</code> laisserait l’une écraser l’écriture de l’autre. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage.update()</code> applique votre fonction à la valeur actuelle et n’écrit le résultat que si personne d’autre n’a écrit entre-temps ; sinon, il réessaie. Il renvoie la valeur qui a été écrite.
+	</p>
+	<CodeBlock class="mb-4" code={snippets.update} />
+	<p class="text-muted-foreground leading-7">
+		La fonction doit être <strong class="text-foreground">synchrone et sans effet de bord</strong> : elle peut être rejouée en cas de conflit d’écriture. N’y utilisez pas <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">await</code> et n’y appelez pas de modules.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Exemple pratique</h3>
+	<CodeBlock class="mb-4" code={snippets.practical} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Gérer le stockage depuis l’interface</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Vous pouvez aussi consulter et modifier les entrées du stockage directement depuis le tableau de bord. Ouvrez la page <strong class="text-foreground">Stockage</strong> dans la barre latérale pour :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Parcourir toutes les paires clé-valeur</li>
+		<li>Créer de nouvelles entrées</li>
+		<li>Modifier des valeurs existantes avec l’éditeur JSON</li>
+		<li>Supprimer des entrées</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		C’est utile pour mettre en place une configuration initiale, déboguer l’état d’un script ou ajuster des valeurs à la main.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Conseils</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">Utilisez des préfixes</strong> pour cloisonner vos clés — <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">points:alice</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">config:greeting</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">state:current_scene</code>.</li>
+		<li><strong class="text-foreground">Les valeurs sont du JSON</strong> — vous pouvez stocker des objets et des tableaux, pas seulement des chaînes et des nombres.</li>
+		<li><strong class="text-foreground">Le stockage est propre à l’organisation</strong> — tous les scripts d’une même organisation partagent le même stockage, ce qui facilite le partage de données entre automatisations.</li>
+		<li><strong class="text-foreground">Les lectures sont rapides</strong> — n’hésitez pas à utiliser le stockage dans des <span class="text-action-fg">actions</span> déclenchées fréquemment.</li>
+		<li><strong class="text-foreground">Les compteurs et les listes passent par <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">update()</code></strong> — réservez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">set()</code> aux valeurs qui ne dépendent pas de ce qui s’y trouvait auparavant.</li>
+	</ul>
+</DocsLayout>

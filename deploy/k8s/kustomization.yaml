@@ -1,0 +1,19 @@
+# rawtoh.io landing page and docs. Deploys into the shared `rawtoh` namespace
+# of the Rawtoh cluster. The Traefik middlewares it uses (`security-headers`,
+# `redirect-www`) are defined by the platform in rawtoh-io/app.
+#
+# Apply (CI does exactly this):
+#   export DOMAIN=rawtoh.io
+#   kubectl kustomize deploy/k8s | envsubst '$DOMAIN' | kubectl apply -f -
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: rawtoh
+resources:
+  - web.yaml
+  - ingress.yaml
+# Must stay as is: a Deployment's selector cannot change once created, and the
+# platform created this one with this label.
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: rawtoh
+    includeSelectors: true

@@ -1,0 +1,36 @@
+---
+import { getLocale, locales, localizeHref } from '../paraglide/runtime.js';
+
+interface Props {
+	title: string;
+	description: string;
+	// Page exists in every locale: emit hreflang alternates.
+	localized?: boolean;
+}
+
+const { title, description } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/og.png', Astro.site);
+const ogLocale = { en: 'en_US', fr: 'fr_FR' } as const;
+---
+
+<link rel="canonical" href={url} />
+{Astro.props.localized && locales.map((locale) => (
+	<link rel="alternate" hreflang={locale} href={new URL(localizeHref(Astro.url.pathname, { locale }), Astro.site)} />
+))}
+{Astro.props.localized && (
+	<link rel="alternate" hreflang="x-default" href={new URL(localizeHref(Astro.url.pathname, { locale: 'en' }), Astro.site)} />
+)}
+<meta property="og:locale" content={ogLocale[getLocale()]} />
+{Astro.props.localized && locales.filter((locale) => locale !== getLocale()).map((locale) => (
+	<meta property="og:locale:alternate" content={ogLocale[locale]} />
+))}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Rawtoh" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />

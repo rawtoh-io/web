@@ -1,0 +1,131 @@
+---
+import DocsLayout from '../../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../../components/CodeBlock.astro';
+
+const snippets = {
+  commandTrigger: [
+    'import { event } from "rawtoh"',
+    '',
+    'export default event.payload.name === "stats"',
+  ].join('\n'),
+  commandAction: [
+    'import { event, module, storage } from "rawtoh"',
+    '',
+    'const subs = (await storage.get("subs-du-jour")) ?? 0',
+    'await module("discord").request("command.reply", {',
+    '  token: event.payload.token,',
+    '  content: `${subs} nouveaux abonnés aujourd\'hui, demandé par ${event.payload.user.username}`,',
+    '})',
+  ].join('\n'),
+  createCommand: [
+    'import { module } from "rawtoh"',
+    '',
+    'await module("discord").request("command.create", {',
+    '  name: "stats",',
+    '  description: "Les stats du stream du jour",',
+    '  options: [{ type: 3, name: "periode", description: "jour ou semaine", required: false }],',
+    '})',
+  ].join('\n'),
+  channelTrigger: [
+    'import { event } from "rawtoh"',
+    '',
+    'export default event.payload.channel_id === "123456789012345678"',
+    '  && event.payload.content.startsWith("!clip")',
+  ].join('\n'),
+  welcome: [
+    'import { event, module } from "rawtoh"',
+    '',
+    'await module("discord").request("message.send", {',
+    '  channel_id: "123456789012345678",',
+    '  content: `Bienvenue <@${event.payload.user.id}> ! Choisis un rôle dans #roles.`,',
+    '})',
+    'await module("discord").request("member.add_role", {',
+    '  user_id: event.payload.user.id,',
+    '  role_id: "987654321098765432",',
+    '})',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Module Discord" seoTitle="Automatiser Discord : messages et rôles" description="Un bot Rawtoh dans votre serveur Discord — messages, réactions, rôles, MP et commandes slash.">
+	<p class="text-muted-foreground leading-7">
+		Le module <span class="text-module-fg font-medium">Discord</span> ajoute le bot Rawtoh à votre serveur. Tout ce qui s’y passe — messages, réactions, arrivées de membres, commandes slash — arrive sous forme d’<span class="text-event-fg">événements</span>, et vos <span class="text-action-fg">actions</span> peuvent publier, réagir, attribuer des rôles ou répondre à une commande.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Premiers pas</h2>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>Ouvrez le site du module Discord et connectez-vous avec votre compte Rawtoh — même session que le tableau de bord</li>
+		<li>Choisissez votre organisation et cliquez sur <strong class="text-foreground">Add to a Discord server</strong>. Discord demande dans quel serveur ajouter le bot ; il vous faut la permission <strong class="text-foreground">Gérer le serveur</strong></li>
+		<li>De retour sur le site du module, cliquez sur <strong class="text-foreground">Installer avec Rawtoh</strong>. Le serveur devient une <span class="text-module-fg">instance de module</span> dans votre organisation. Vous devez avoir le rôle <strong class="text-foreground">propriétaire</strong></li>
+	</ol>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Chaque serveur est une instance à part : un serveur communautaire et un serveur de modération cohabitent, ciblés avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module("discord", "&lt;instance&gt;")</code>. Un serveur n’appartient qu’à une organisation à la fois.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les identifiants de salons, rôles, membres et messages sont des snowflakes Discord. Pour en copier un, activez le <strong class="text-foreground">mode développeur</strong> dans Discord (Paramètres → Avancés), puis clic droit sur un salon, un rôle ou un membre et <strong class="text-foreground">Copier l’identifiant</strong>. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel.list</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">role.list</code> les renvoient aussi.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Événements</h2>
+	<div class="overflow-x-auto mb-6"><table class="w-full text-sm"><thead><tr class="border-b border-event-bg"><th class="text-left text-event-fg px-3 py-2">Événement</th><th class="text-left text-foreground px-3 py-2">Description</th></tr></thead><tbody class="text-muted-foreground">
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">message.create</code></td><td class="px-3 py-2">Un message est publié dans le serveur (hors messages du bot). Payload : <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel_id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">author</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">content</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">timestamp</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">reply_to</code></td></tr>
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">message.delete</code></td><td class="px-3 py-2">Un message est supprimé</td></tr>
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">reaction.add</code></td><td class="px-3 py-2">Quelqu’un réagit à un message. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">emoji</code> est le caractère, ou <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">nom:id</code> pour un emoji personnalisé</td></tr>
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">member.join</code></td><td class="px-3 py-2">Un membre rejoint le serveur</td></tr>
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">member.leave</code></td><td class="px-3 py-2">Un membre part ou est retiré</td></tr>
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">command.invoke</code></td><td class="px-3 py-2">Un membre utilise une commande slash du serveur. Payload : <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">name</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">options</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">user</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel_id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">token</code></td></tr>
+	</tbody></table></div>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les événements couvrent tout le serveur. Pour ne réagir que dans un salon, filtrez sur <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel_id</code> dans le <span class="text-trigger-fg">déclencheur</span> :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.channelTrigger} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce que vous pouvez faire</h2>
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Messages</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">message.send</code> — publier dans un salon, éventuellement en réponse avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">reply_to</code>. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">@everyone</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">@here</code> ne notifient jamais</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">message.edit</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">message.delete</code> — modifier ou supprimer un message du bot</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">message.react</code> — ajouter une réaction</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">dm.send</code> — envoyer un message privé à un membre du serveur</li>
+	</ul>
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Membres et rôles</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">member.get</code> — un membre et ses rôles</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">member.add_role</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">member.remove_role</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">guild.get</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel.list</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">role.list</code> — le serveur, ses salons et ses rôles</li>
+	</ul>
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Commandes slash</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.create</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.update</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.delete</code> — gérer les commandes du serveur par leur nom. Les options suivent le format Discord (type 3 texte, 4 entier, 5 booléen, 6 membre, 7 salon)</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.list</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.get</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.reply</code> — répondre à une commande avec le <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">token</code> de son événement</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Les commandes slash, pas à pas</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les commandes se déclarent une fois par serveur, sur le site du module sous <strong class="text-foreground">Commands</strong>, ou depuis une <span class="text-action-fg">action</span> :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.createCommand} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		Quand un membre tape <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">/stats</code>, Discord affiche « Rawtoh réfléchit… » et le module émet <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">command.invoke</code>. Un <span class="text-trigger-fg">déclencheur</span> choisit la commande par son nom :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.commandTrigger} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		et l’<span class="text-action-fg">action</span> répond avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">command.reply</code>, qui remplace le « réfléchit… ». Vous avez 15 minutes ; au-delà, Discord affiche « n’a pas répondu ». <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">message.send</code> publierait un message à part et laisserait le « réfléchit… » en plan.
+	</p>
+	<CodeBlock class="mb-6" code={snippets.commandAction} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Exemple : accueillir les nouveaux membres</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Un <span class="text-trigger-fg">déclencheur</span> sur <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">member.join</code> et cette <span class="text-action-fg">action</span> :
+	</p>
+	<CodeBlock class="mb-6" code={snippets.welcome} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Exemples d’automatisations</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="text-event-fg font-medium">Le stream passe en live sur Twitch</span> → publier l’annonce dans #live avec le titre et la catégorie</li>
+		<li><span class="text-event-fg font-medium">Commande slash</span> → <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">/clip</code> crée un clip Twitch et répond avec le lien</li>
+		<li><span class="text-event-fg font-medium">Réaction ajoutée</span> → attribuer le rôle correspondant pour un message de rôles par réaction</li>
+		<li><span class="text-event-fg font-medium">Message dans #suggestions</span> → réagir avec 👍 et 👎 pour ouvrir le vote</li>
+		<li><span class="text-event-fg font-medium">Cron chaque matin</span> → publier le récap de la veille dans #stats</li>
+	</ul>
+</DocsLayout>

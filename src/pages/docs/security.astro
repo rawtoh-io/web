@@ -1,0 +1,81 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+
+const localObs = [
+  '# OBS → Tools → WebSocket Server Settings: enable, note the password',
+  '# Rawtoh → Modules → Instances → create an instance → copy the enrollment token',
+  "module-local-obs --state-dir ~/.config/rawtoh-obs --obs-password '...' --enroll rth_e_...",
+  '# next runs',
+  "module-local-obs --state-dir ~/.config/rawtoh-obs --obs-password '...'",
+].join('\n');
+---
+
+<DocsLayout title="Security & reliability" description="Where your scripts run, what you hand us, and what happens when something fails.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh is a hosted service that holds the keys to your channel and runs your code. This page says plainly how that code is isolated, where your credentials live, and what breaks (and what doesn't) when a piece goes down.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Where your scripts run</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Triggers and actions run on Rawtoh's servers, in a dedicated JavaScript runtime. Each execution gets its own <strong class="text-foreground">isolated sandbox</strong>, configured with hard limits. Scripts have no filesystem, no network of their own and no access to other organizations: everything they can do goes through the <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rawtoh</code> globals (modules, storage, logs).
+	</p>
+	<table class="w-full text-sm mb-4">
+		<thead>
+			<tr class="border-b border-border text-left text-muted-foreground">
+				<th class="px-3 py-2 font-medium">Limit</th>
+				<th class="px-3 py-2 font-medium">Value</th>
+			</tr>
+		</thead>
+		<tbody class="text-muted-foreground">
+			<tr class="border-b border-border"><td class="px-3 py-2">Trigger condition timeout</td><td class="px-3 py-2">5 seconds</td></tr>
+			<tr class="border-b border-border"><td class="px-3 py-2">Action timeout</td><td class="px-3 py-2">30 seconds</td></tr>
+			<tr class="border-b border-border"><td class="px-3 py-2">Memory per execution</td><td class="px-3 py-2">8 MB</td></tr>
+			<tr class="border-b border-border"><td class="px-3 py-2">Stack per execution</td><td class="px-3 py-2">512 KB</td></tr>
+		</tbody>
+	</table>
+	<p class="text-muted-foreground leading-7">
+		Timeouts are enforced inside the runtime itself, so a <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">while (true) {}</code> is stopped like anything else. A script that times out or crashes is reported as a failed process; its sandbox is thrown away and a fresh one takes its place. Other automations, yours or anyone else's, keep running.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">No event is dropped</h2>
+	<p class="text-muted-foreground leading-7">
+		Every event goes through a persistent queue. The runtime acknowledges a message only once the event and the processes it spawned are committed to the database, so a crash mid-run never loses an acknowledged event: the queue delivers it again. Delivery is at-least-once and the event insert is idempotent, so a replay doesn't create duplicates. Cooldowns (throttle and debounce) are stored in the same shared queue, so several runtime workers coordinate without one of them being a single point of failure.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What you hand us</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Twitch and Discord tokens</strong>: stored on the module's server, scoped to your organization, and sent only to the provider they belong to. Revoke them any time from Twitch or Discord, or by deleting the account in the module.</li>
+		<li><strong class="text-foreground">OBS WebSocket password</strong>: stored on the OBS module's server, never in browser storage. With the local OBS module, it never leaves your machine.</li>
+		<li><strong class="text-foreground">AI keys you bring</strong>: stored per organization and used only to call the provider you chose. The platform key is never exposed to scripts.</li>
+		<li><strong class="text-foreground">Module key pairs</strong>: each module instance authenticates with an Ed25519 key pair; private keys are encrypted at rest with AES-256-GCM, bound to the row they belong to.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Scripts never see any of these. A script talks to a module by name; the module holds the credential and makes the call.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What happens when something is down</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7 mb-4">
+		<li>
+			<strong class="text-foreground">Rawtoh is down.</strong> Triggers stop firing and the Board stops responding. Nothing else changes: OBS keeps streaming, your chat keeps running, your scripts and storage are untouched. Events that modules managed to deliver are queued and processed when we are back.
+		</li>
+		<li>
+			<strong class="text-foreground">The OBS browser tab is closed, or the PC went to sleep.</strong> Calls to OBS fail with an explicit <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">OBS is not connected</code> error, visible in the Activity, and resume as soon as the tab is back. For a live show, use the local OBS module below instead of a tab.
+		</li>
+		<li>
+			<strong class="text-foreground">OBS itself is closed.</strong> Same error, and the local OBS module retries every 5 seconds until OBS answers.
+		</li>
+		<li>
+			<strong class="text-foreground">Your script fails.</strong> The process is recorded with the error and the module calls that did go through. No other automation is affected.
+		</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">OBS without a browser tab</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		The <strong class="text-foreground">local OBS module</strong> is a single binary that runs next to OBS on the streaming PC. It speaks obs-websocket on one side and Rawtoh on the other, with the same events and methods as the hosted OBS module. The browser is out of the loop: nothing to keep open, nothing a tab suspension can interrupt. It reconnects to both OBS and Rawtoh on its own.
+	</p>
+	<CodeBlock class="mb-4" code={localObs} />
+	<p class="text-muted-foreground leading-7">
+		Measured in production, a Board tap reaches OBS in about 60 ms end to end; an event reaches your script in under 10 ms. That is fine for scene switches and shoutouts. If you need frame-accurate cuts, keep those on a local switcher and let Rawtoh drive it.
+	</p>
+</DocsLayout>

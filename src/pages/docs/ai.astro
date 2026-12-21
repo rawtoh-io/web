@@ -1,0 +1,123 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+
+const snippets = {
+  prompt: 'When someone types "!hello" in Twitch chat, reply with a greeting.',
+
+  trigger: [
+    'import { event } from "rawtoh"',
+    '',
+    'export default event.payload.message === "!hello"',
+  ].join('\n'),
+
+  action: [
+    'import { event, module } from "rawtoh"',
+    '',
+    'await module("twitch").request("chat.say", {',
+    '  message: `Hello ${event.payload.username}!`,',
+    '})',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Companion" description="A chat assistant that lives in your sidebar: it writes and edits scripts, reorganizes your files, drives your connected tools, opens things for you and filters the Explorer.">
+	<p class="text-muted-foreground leading-7">
+		The <strong class="text-violet-400">Companion</strong> is Rawtoh's AI assistant. It lives in the sidebar of your organization, knows your <span class="text-module-fg">modules</span>, your <span class="text-trigger-fg">triggers</span>, <span class="text-action-fg">actions</span> and <span class="text-shared-fg">shared scripts</span>, and acts on them through the same operations you have in the editor. Whatever it writes is ordinary TypeScript: you can read it, edit it by hand and debug it like any other script.
+	</p>
+
+	<h2 class="text-xl font-semibold text-violet-400 mt-10 mb-4 border-b border-violet-500/20 pb-2">Opening it</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Click <strong class="text-foreground">Companion</strong> at the bottom of the sidebar, just above your avatar. It opens as a panel on the right and stays available on every page of the organization. The button only appears once AI is <a href="#setting-it-up" class="text-foreground underline underline-offset-4 hover:text-violet-400">set up</a> for the organization.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What it can do</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Create scripts from a description.</strong> Explain what should happen and when; it picks the <span class="text-event-fg">events</span> to listen to and the <span class="text-module-fg">module</span> methods to call, then creates the <span class="text-trigger-fg">triggers</span> and <span class="text-action-fg">actions</span>.</li>
+		<li><strong class="text-foreground">Change a script.</strong> Ask for a change in the script you are looking at, or name another one. You review the result as a diff before anything is saved.</li>
+		<li><strong class="text-foreground">Reorganize the Explorer.</strong> Move and rename folders, actions and shared scripts, or attach a trigger to another action: "put every Discord action under /discord".</li>
+		<li><strong class="text-foreground">Act on your tools.</strong> "Create an OBS scene called Break", "add a Go live button to the main board", "mute the mic": it calls the <span class="text-module-fg">module</span> method directly, without writing a script. Read-only calls (list scenes, check the stream status) happen right away; before a call that changes something, it says what it is about to do.</li>
+		<li><strong class="text-foreground">Navigate.</strong> "Open the action that answers /rawtoh" opens it in a tab. "Show only Twitch chat triggers" filters the Explorer the way the filter button does.</li>
+		<li><strong class="text-foreground">Delete.</strong> It states what it is about to delete and waits for you to confirm.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-3">For example, this request:</p>
+	<CodeBlock class="mb-4" lang="text" code={snippets.prompt} />
+	<p class="text-muted-foreground leading-7 mb-3">
+		produces a <span class="text-trigger-fg">trigger</span> on the Twitch <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.message</code> event:
+	</p>
+	<CodeBlock class="mb-4" code={snippets.trigger} />
+	<p class="text-muted-foreground leading-7 mb-3">
+		and the <span class="text-action-fg">action</span> it runs:
+	</p>
+	<CodeBlock class="mb-4" code={snippets.action} />
+	<p class="text-muted-foreground leading-7">
+		The scripts land in the Explorer like any you would create by hand. There is no separate "generated" object to manage: use folders to group what belongs together.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Changing a script</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		The Companion knows which script you have open, so "add a log at the top" or "handle the case where the message is empty" is enough. When it proposes a new version:
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>The panel closes and the script opens in the editor with the proposed code <strong class="text-foreground">side by side</strong> with the current one.</li>
+		<li><strong class="text-foreground">Accept and save</strong> puts the new code in the editor and saves it. <strong class="text-foreground">Reject</strong> leaves the script untouched.</li>
+		<li>The panel reopens with your decision; if you rejected, say what to change and it tries again.</li>
+	</ol>
+	<p class="text-muted-foreground leading-7">
+		The diff compares against the saved version of the script. If the tab has unsaved edits, accepting replaces them.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What it knows</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Its answers are grounded in your organization, not in guesses. Depending on the task, it reads:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>The whole Explorer: folders, <span class="text-action-fg">actions</span> with their <span class="text-trigger-fg">triggers</span>, and <span class="text-shared-fg">shared scripts</span></li>
+		<li>The source of any script it needs to change</li>
+		<li>The <span class="text-module-fg">modules</span> available to you, with their methods and the <span class="text-event-fg">events</span> they emit</li>
+		<li>The script you are currently viewing</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		It still makes mistakes. Read what it wrote, and check the <strong class="text-foreground">Activity panel</strong> the first time a new script runs.
+	</p>
+
+	<h2 id="setting-it-up" class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Setting it up</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		The Companion appears once AI is available for your organization. Open <strong class="text-foreground">Settings → AI</strong> and pick one of two modes:
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Platform AI</strong> — use the model configured by the administrators of your Rawtoh instance. Nothing to set up, when the instance provides one.</li>
+		<li><strong class="text-foreground">Your own key</strong> — choose a provider, a model and paste an API key. Requests then go to that provider with your key.</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Supported providers</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Provider</th>
+					<th class="text-left text-foreground px-3 py-2">Notes</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2">Anthropic</td><td class="px-3 py-2">Used when no provider is chosen</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">OpenAI</td><td class="px-3 py-2">Also the one to pick for any OpenAI-compatible server</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">Google</td><td class="px-3 py-2"></td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">Mistral</td><td class="px-3 py-2"></td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7 mb-4">
+		To use a <strong class="text-foreground">self-hosted model</strong> (Ollama, LM Studio, vLLM…), select <strong class="text-foreground">OpenAI</strong> and set the <strong class="text-foreground">base URL</strong> to your server's endpoint, e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">https://ai.example.com/v1</code>. It has to be reachable from the Rawtoh server, not just from your machine. The model must support tool calling: the Companion works through tools.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Custom system prompt</h3>
+	<p class="text-muted-foreground leading-7">
+		In both modes you can add a <strong class="text-foreground">custom system prompt</strong>: extra instructions the Companion follows on top of its own — naming conventions, a preferred style, things to avoid. Leave it empty to use the default only.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Who can use it</h2>
+	<p class="text-muted-foreground leading-7">
+		Everyone in the organization can open the Companion, ask questions and navigate. Creating, changing, moving or deleting scripts goes through the same permissions as doing it by hand, and calling a module directly needs the <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module:call</code> permission — by default, the organization <strong class="text-foreground">owner</strong>. For other roles those requests fail, and the Companion says so.
+	</p>
+</DocsLayout>

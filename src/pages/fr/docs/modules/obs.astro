@@ -1,0 +1,152 @@
+---
+import DocsLayout from '../../../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Module OBS" seoTitle="Automatiser OBS : scènes, sources, audio" description="Contrôle complet d’OBS Studio — scènes, sources, audio, diffusion, enregistrement et plus encore.">
+	<p class="text-muted-foreground leading-7">
+		Le module <span class="text-module-fg font-medium">OBS</span> connecte OBS Studio à Rawtoh via le protocole OBS WebSocket. Il vous donne un contrôle complet sur vos scènes, vos sources, l’audio, la diffusion et l’enregistrement — le tout depuis vos automatisations.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Premiers pas</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		OBS tourne sur votre machine, hors de portée d’un service hébergé. Le module fonctionne donc en deux parties : un backend hébergé qui maintient la connexion à Rawtoh, et un <strong class="text-foreground">onglet de navigateur</strong> sur le PC de streaming qui communique avec OBS sur <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">localhost</code> et relaie les appels et les événements. Gardez cet onglet ouvert pendant vos streams — tant qu’il est fermé, les appels échouent avec une erreur explicite.
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7">
+		<li>Dans OBS, activez le serveur WebSocket (<strong class="text-foreground">Outils → Paramètres du serveur WebSocket</strong>) et notez le port et le mot de passe</li>
+		<li>Ouvrez le site du module OBS, connectez-vous avec votre compte Rawtoh et choisissez votre organisation</li>
+		<li>Ajoutez un compte OBS avec cet hôte, ce port et ce mot de passe — les identifiants restent sur le serveur, jamais dans le stockage du navigateur</li>
+		<li>Cliquez sur <strong class="text-foreground">Installer avec Rawtoh</strong>. Le module crée l’instance dans votre organisation, enrôle sa paire de clés et se connecte. Aucun jeton à copier ; vous devez avoir le rôle <strong class="text-foreground">propriétaire</strong></li>
+		<li>Laissez l’onglet ouvert sur le PC de streaming. Un compte par installation d’OBS — ajoutez-en d’autres pour une deuxième machine</li>
+	</ol>
+	<p class="text-muted-foreground leading-7 mt-4">
+		Pour un vrai live, préférez le <strong class="text-foreground">module OBS local</strong> : un binaire unique qui tourne à côté d’OBS, sans onglet à garder ouvert, et qui se reconnecte seul quand OBS ou le réseau tombe. Mêmes événements et méthodes. Voir <a href="/fr/docs/security" class="text-foreground underline underline-offset-4">Sécurité et fiabilité</a> pour l’installation.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Événements</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le module OBS émet des événements pour tout ce qui se passe dans OBS Studio. Utilisez-les comme <span class="text-trigger-fg">déclencheurs</span> pour réagir automatiquement.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Scènes</h3>
+	<div class="overflow-x-auto mb-6">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Événement</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene.current_changed</code></td><td class="px-3 py-2">Changement de la scène active</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene.preview_changed</code></td><td class="px-3 py-2">Changement de la scène d’aperçu (mode studio)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene.created</code></td><td class="px-3 py-2">Nouvelle scène créée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene.removed</code></td><td class="px-3 py-2">Scène supprimée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene.name_changed</code></td><td class="px-3 py-2">Scène renommée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene.list_changed</code></td><td class="px-3 py-2">Liste des scènes modifiée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">studio_mode.state_changed</code></td><td class="px-3 py-2">Mode studio activé / désactivé</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Diffusion et enregistrement</h3>
+	<div class="overflow-x-auto mb-6">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Événement</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">stream.state_changed</code></td><td class="px-3 py-2">Diffusion démarrée / arrêtée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">record.state_changed</code></td><td class="px-3 py-2">Enregistrement démarré / arrêté</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">replay_buffer.state_changed</code></td><td class="px-3 py-2">Tampon de relecture démarré / arrêté</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">virtual_cam.state_changed</code></td><td class="px-3 py-2">Caméra virtuelle activée / désactivée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">exit.started</code></td><td class="px-3 py-2">OBS est en train de se fermer</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Sources, entrées et transitions</h3>
+	<div class="overflow-x-auto mb-6">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Événement</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">input.mute_state_changed</code></td><td class="px-3 py-2">Entrée coupée / réactivée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">input.volume_changed</code></td><td class="px-3 py-2">Volume d’une entrée modifié</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">input.created</code> / <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">input.removed</code> / <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">input.name_changed</code></td><td class="px-3 py-2">Entrée ajoutée, supprimée ou renommée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">scene_item.enable_state_changed</code></td><td class="px-3 py-2">Visibilité d’une source modifiée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">filter.enable_state_changed</code></td><td class="px-3 py-2">Filtre activé / désactivé</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">transition.started</code> / <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">transition.ended</code></td><td class="px-3 py-2">Transition de scène démarrée / terminée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">transition.current_changed</code></td><td class="px-3 py-2">Changement de la transition active</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7 mb-6">
+		Les payloads des événements sont transmis tels quels depuis obs-websocket : les noms de champs sont donc en camelCase — par exemple <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.payload.sceneName</code>.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce que vous pouvez faire</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Appelez ces méthodes depuis vos <span class="text-action-fg">actions</span> pour contrôler OBS. Les paramètres reprennent les noms d’obs-websocket, en camelCase — par exemple <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">{'module("obs").request("scene.set_current", { sceneName: "BRB" })'}</code> :
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Scènes et mode studio</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.set_current</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.get_current</code> — basculer vers une scène / lire la scène active</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.list</code> — récupérer toutes les scènes</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.create</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.remove</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.set_preview</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.get_preview</code> — scène d’aperçu (mode studio)</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">studio.set_mode</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">studio.get_mode</code> — activer ou désactiver le mode studio</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Sources et entrées</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene_item.set_enabled</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene_item.get_enabled</code> — afficher ou masquer une source</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene_item.list</code> — lister les sources d’une scène</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">input.set_mute</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">input.toggle_mute</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">input.get_mute</code> — couper / réactiver le son</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">input.set_volume</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">input.get_volume</code> — modifier le volume</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">input.list</code> — lister les entrées</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.play</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.pause</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.stop</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.restart</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.next</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.previous</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.set_time</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">media.get_status</code> — contrôler les entrées multimédias</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Diffusion et enregistrement</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">stream.start</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">stream.stop</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">stream.toggle</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">stream.get_status</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">stream.send_caption</code> — envoyer un sous-titre sur le stream</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.start</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.stop</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.toggle</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.pause</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.resume</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.toggle_pause</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">record.get_status</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">replay_buffer.save</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">replay_buffer.start</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">replay_buffer.stop</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">replay_buffer.toggle</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">replay_buffer.get_status</code></li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Filtres et transitions</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">filter.set_enabled</code> — activer / désactiver un filtre</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">filter.list</code> — lister les filtres d’une source</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">transition.set_current</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">transition.get_current</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">transition.list</code> — changer ou lire la transition active</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">transition.set_duration</code> — modifier la durée de la transition</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">transition.trigger</code> — lancer une transition manuellement (mode studio)</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Autres</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">general.trigger_hotkey</code> — déclencher n’importe quel raccourci OBS par son nom</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">general.get_version</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">general.get_stats</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">screenshot.get</code> — capturer une source (renvoie les données de l’image en base64)</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">virtual_cam.start</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">virtual_cam.stop</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">virtual_cam.toggle</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">virtual_cam.get_status</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">obs.call</code> — passe-plat générique : <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">{'{ requestType, requestData? }'}</code> pour toute requête obs-websocket absente de la liste ci-dessus (par exemple <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">SetInputSettings</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">SetSceneItemTransform</code>)</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Exemples d’automatisations</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="text-event-fg font-medium">Raid sur Twitch</span> → basculer vers la scène d’accueil, afficher une source d’alerte de raid</li>
+		<li><span class="text-event-fg font-medium">Le stream démarre</span> → publier une annonce de live sur Discord, lancer l’enregistrement</li>
+		<li><span class="text-event-fg font-medium">Clic sur un bouton du Tableau</span> → basculer vers la scène BRB, couper le micro</li>
+		<li><span class="text-event-fg font-medium">Changement de morceau sur Spotify</span> → mettre à jour une source texte avec le titre en cours</li>
+		<li><span class="text-event-fg font-medium">Commande dans le chat</span> → activer ou désactiver un filtre sur la webcam, déclencher un raccourci</li>
+	</ul>
+</DocsLayout>

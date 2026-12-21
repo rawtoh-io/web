@@ -1,0 +1,123 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const snippets = {
+  prompt: 'Quand quelqu’un écrit "!hello" dans le chat Twitch, répondre par un message de bienvenue.',
+
+  trigger: [
+    'import { event } from "rawtoh"',
+    '',
+    'export default event.payload.message === "!hello"',
+  ].join('\n'),
+
+  action: [
+    'import { event, module } from "rawtoh"',
+    '',
+    'await module("twitch").request("chat.say", {',
+    '  message: `Hello ${event.payload.username}!`,',
+    '})',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Compagnon" description="Un assistant conversationnel dans votre barre latérale : il écrit et modifie vos scripts, réorganise vos fichiers, pilote vos outils connectés, ouvre ce que vous demandez et filtre l’Explorateur.">
+	<p class="text-muted-foreground leading-7">
+		Le <strong class="text-violet-400">Compagnon</strong> est l’assistant IA de Rawtoh. Il vit dans la barre latérale de votre organisation, connaît vos <span class="text-module-fg">modules</span>, vos <span class="text-trigger-fg">déclencheurs</span>, <span class="text-action-fg">actions</span> et <span class="text-shared-fg">scripts partagés</span>, et agit dessus avec les mêmes opérations que celles de l’éditeur. Tout ce qu’il écrit est du TypeScript ordinaire : vous pouvez le lire, le modifier à la main et le déboguer comme n’importe quel autre script.
+	</p>
+
+	<h2 class="text-xl font-semibold text-violet-400 mt-10 mb-4 border-b border-violet-500/20 pb-2">L’ouvrir</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Cliquez sur <strong class="text-foreground">Compagnon</strong> en bas de la barre latérale, juste au-dessus de votre avatar. Il s’ouvre dans un panneau à droite et reste disponible sur toutes les pages de l’organisation. Le bouton n’apparaît qu’une fois l’IA <a href="#configuration" class="text-foreground underline underline-offset-4 hover:text-violet-400">configurée</a> pour l’organisation.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce qu’il sait faire</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Créer des scripts à partir d’une description.</strong> Expliquez ce qui doit se passer et quand ; il choisit les <span class="text-event-fg">événements</span> à écouter et les méthodes de <span class="text-module-fg">modules</span> à appeler, puis crée les <span class="text-trigger-fg">déclencheurs</span> et les <span class="text-action-fg">actions</span>.</li>
+		<li><strong class="text-foreground">Modifier un script.</strong> Demandez une modification du script affiché, ou nommez-en un autre. Vous relisez le résultat sous forme de diff avant toute sauvegarde.</li>
+		<li><strong class="text-foreground">Réorganiser l’Explorateur.</strong> Déplacer et renommer dossiers, actions et scripts partagés, ou rattacher un déclencheur à une autre action : « range toutes les actions Discord sous /discord ».</li>
+		<li><strong class="text-foreground">Agir sur vos outils.</strong> « Crée une scène OBS Pause », « ajoute un bouton Go live au board principal », « coupe le micro » : il appelle directement la méthode du <span class="text-module-fg">module</span>, sans écrire de script. Les appels en lecture (lister les scènes, vérifier l’état du stream) partent tout de suite ; avant un appel qui change quelque chose, il annonce ce qu’il va faire.</li>
+		<li><strong class="text-foreground">Naviguer.</strong> « Ouvre l’action qui répond à /rawtoh » l’ouvre dans un onglet. « Montre uniquement les déclencheurs de chat Twitch » filtre l’Explorateur comme le bouton de filtre.</li>
+		<li><strong class="text-foreground">Supprimer.</strong> Il annonce ce qu’il s’apprête à supprimer et attend votre confirmation.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-3">Par exemple, cette demande :</p>
+	<CodeBlock class="mb-4" lang="text" code={snippets.prompt} />
+	<p class="text-muted-foreground leading-7 mb-3">
+		produit un <span class="text-trigger-fg">déclencheur</span> sur l’événement Twitch <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.message</code> :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.trigger} />
+	<p class="text-muted-foreground leading-7 mb-3">
+		et l’<span class="text-action-fg">action</span> qu’il exécute :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.action} />
+	<p class="text-muted-foreground leading-7">
+		Les scripts arrivent dans l’Explorateur comme ceux que vous créez à la main. Il n’y a pas d’objet « généré » à gérer à part : utilisez les dossiers pour regrouper ce qui va ensemble.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Modifier un script</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le Compagnon sait quel script vous avez ouvert : « ajoute un log au début » ou « gère le cas où le message est vide » suffit. Quand il propose une nouvelle version :
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>Le panneau se ferme et le script s’ouvre dans l’éditeur avec le code proposé <strong class="text-foreground">côte à côte</strong> avec l’actuel.</li>
+		<li><strong class="text-foreground">Accepter et sauvegarder</strong> met le nouveau code dans l’éditeur et le sauvegarde. <strong class="text-foreground">Refuser</strong> laisse le script intact.</li>
+		<li>Le panneau se rouvre avec votre décision ; si vous avez refusé, dites ce qu’il faut changer et il réessaie.</li>
+	</ol>
+	<p class="text-muted-foreground leading-7">
+		Le diff compare avec la version sauvegardée du script. Si l’onglet contient des modifications non sauvegardées, accepter les remplace.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce qu’il connaît</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Ses réponses s’appuient sur votre organisation, pas sur des suppositions. Selon la tâche, il lit :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Tout l’Explorateur : dossiers, <span class="text-action-fg">actions</span> avec leurs <span class="text-trigger-fg">déclencheurs</span>, et <span class="text-shared-fg">scripts partagés</span></li>
+		<li>Le code de tout script qu’il doit modifier</li>
+		<li>Les <span class="text-module-fg">modules</span> à votre disposition, avec leurs méthodes et les <span class="text-event-fg">événements</span> qu’ils émettent</li>
+		<li>Le script que vous êtes en train de regarder</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Il fait encore des erreurs. Relisez ce qu’il a écrit, et consultez le <strong class="text-foreground">panneau Activité</strong> la première fois qu’un nouveau script s’exécute.
+	</p>
+
+	<h2 id="configuration" class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Configuration</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le Compagnon apparaît dès que l’IA est disponible pour votre organisation. Ouvrez <strong class="text-foreground">Paramètres → IA</strong> et choisissez l’un des deux modes :
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">IA de la plateforme</strong> — utilise le modèle configuré par les administrateurs de votre instance Rawtoh. Rien à configurer, si l’instance en fournit un.</li>
+		<li><strong class="text-foreground">Votre propre clé</strong> — choisissez un fournisseur, un modèle et collez une clé API. Les requêtes partent alors chez ce fournisseur avec votre clé.</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Fournisseurs pris en charge</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Fournisseur</th>
+					<th class="text-left text-foreground px-3 py-2">Remarques</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2">Anthropic</td><td class="px-3 py-2">Utilisé quand aucun fournisseur n’est choisi</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">OpenAI</td><td class="px-3 py-2">À choisir aussi pour tout serveur compatible OpenAI</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">Google</td><td class="px-3 py-2"></td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">Mistral</td><td class="px-3 py-2"></td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Pour utiliser un <strong class="text-foreground">modèle auto-hébergé</strong> (Ollama, LM Studio, vLLM…), sélectionnez <strong class="text-foreground">OpenAI</strong> et renseignez l’<strong class="text-foreground">URL de base</strong> de votre serveur, par exemple <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">https://ai.example.com/v1</code>. Elle doit être joignable depuis le serveur Rawtoh, pas seulement depuis votre machine. Le modèle doit gérer l’appel d’outils : le Compagnon fonctionne avec des outils.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Prompt système personnalisé</h3>
+	<p class="text-muted-foreground leading-7">
+		Dans les deux modes, vous pouvez ajouter un <strong class="text-foreground">prompt système personnalisé</strong> : des instructions supplémentaires que le Compagnon suit en plus des siennes — conventions de nommage, style préféré, choses à éviter. Laissez-le vide pour n’utiliser que le prompt par défaut.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Qui peut l’utiliser</h2>
+	<p class="text-muted-foreground leading-7">
+		Tout le monde dans l’organisation peut ouvrir le Compagnon, poser des questions et naviguer. Créer, modifier, déplacer ou supprimer des scripts passe par les mêmes permissions que le faire à la main, et appeler un module directement demande la permission <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module:call</code> — par défaut, le <strong class="text-foreground">propriétaire</strong> de l’organisation. Pour les autres rôles, ces demandes échouent et le Compagnon le dit.
+	</p>
+</DocsLayout>

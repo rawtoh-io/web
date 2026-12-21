@@ -1,0 +1,27 @@
+# Rawtoh
+
+> Rawtoh reacts to what happens live: Twitch, OBS, Discord, a schedule, a tap on the board. Describe it in a sentence, or write it in TypeScript. Your crew fires it all from a shared board in their browser.
+
+Site: https://www.rawtoh.io (English). French pages live under https://www.rawtoh.io/fr/.
+
+## Docs
+
+- [Getting Started](https://www.rawtoh.io/docs/getting-started/): Connect tools, react to events, and automate everything.
+- [Core Concepts](https://www.rawtoh.io/docs/concepts/): Events, triggers, actions, and processes.
+- [Scripting](https://www.rawtoh.io/docs/scripting/): Write triggers and actions in TypeScript.
+- [AI](https://www.rawtoh.io/docs/ai/): Describe what should happen and let Rawtoh write the triggers and actions.
+- [Storage](https://www.rawtoh.io/docs/storage/): A persistent key-value store for automation scripts.
+
+## Modules
+
+- [Modules](https://www.rawtoh.io/docs/modules/): How modules bridge Rawtoh and the outside world.
+- [Twitch](https://www.rawtoh.io/docs/modules/twitch/): Chat, events, moderation, channel points.
+- [OBS](https://www.rawtoh.io/docs/modules/obs/): Scenes, sources, audio, streaming, recording.
+- [Discord](https://www.rawtoh.io/docs/modules/discord/): Messages, reactions, members, slash commands.
+- [Cron](https://www.rawtoh.io/docs/modules/cron/): Named schedules that emit an event on time.
+- [Board](https://www.rawtoh.io/docs/modules/board/): A shareable control panel for the crew.
+- [Create Your Own](https://www.rawtoh.io/docs/modules/create-your-own/): Build a module for any tool or service.
+
+## Optional
+
+- [Sitemap](https://www.rawtoh.io/sitemap.xml)

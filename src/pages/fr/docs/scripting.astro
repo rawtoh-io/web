@@ -1,0 +1,258 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const snippets = {
+  eventObject: [
+    'import { event } from "rawtoh"',
+    '',
+    'event.name           // "chat.message"',
+    'event.payload        // { username: "alice", message: "!hello", ... }',
+    'event.emitter_group  // "twitch"',
+    'event.emitter_name   // "main-bot"',
+  ].join('\n'),
+
+  triggerPassthrough: '// Always fire (pass-through trigger)\nexport default true',
+
+  triggerCommand: [
+    'import { event } from "rawtoh"',
+    '',
+    '// Only fire for a specific command',
+    'export default event.payload.message === "!hello"',
+  ].join('\n'),
+
+  triggerSub: [
+    'import { event } from "rawtoh"',
+    '',
+    '// Fire for subscribers only',
+    'export default event.payload.is_subscriber === true',
+  ].join('\n'),
+
+  triggerEarlyReturn: [
+    'import { event } from "rawtoh"',
+    '',
+    '// Un module ne peut pas faire `return` au niveau racine. Pour une condition',
+    '// en plusieurs étapes, mettez les vérifications dans une fonction et exportez son résultat.',
+    'function matches() {',
+    '  const p = event.payload',
+    '  if (!p.is_mod && !p.is_broadcaster) return false',
+    '  if (!p.message.startsWith("!poll ")) return false',
+    '  return p.message.includes("|")',
+    '}',
+    '',
+    'export default matches()',
+  ].join('\n'),
+
+  moduleCalls: [
+    'import { module } from "rawtoh"',
+    '',
+    '// Send a Twitch chat message',
+    'await module("twitch").request("chat.say", {',
+    '  message: "Hello from Rawtoh!"',
+    '})',
+    '',
+    '// Change OBS scene (fire-and-forget)',
+    'await module("obs").notify("scene.set_current", {',
+    '  sceneName: "BRB"',
+    '})',
+    '',
+    '// Target a specific instance',
+    'await module("twitch", "alerts-bot").request("chat.say", {',
+    '  message: "New follower!"',
+    '})',
+  ].join('\n'),
+
+  fullExample: [
+    'import { event, log, module, storage } from "rawtoh"',
+    '',
+    '// Welcome new subscribers with a custom message',
+    'const user = event.payload.display_name',
+    'const plan = event.payload.plan_name',
+    '',
+    '// Bump the sub count in storage (atomic, safe under concurrent subs)',
+    'const count = await storage.update("sub_count", (n) => (n ?? 0) + 1)',
+    '',
+    '// Send a chat message',
+    'await module("twitch").request("chat.say", {',
+    '  message: `Welcome @${user}! You\'re subscriber #${count} (${plan})`',
+    '})',
+    '',
+    'log(`New sub: ${user} (${plan}), total: ${count}`)',
+  ].join('\n'),
+
+  sharedDefine: [
+    '// /utils/format (shared script)',
+    'export function greet(name) {',
+    '  return `Hello, ${name}!`',
+    '}',
+    '',
+    'export function upper(str) {',
+    '  return str.toUpperCase()',
+    '}',
+  ].join('\n'),
+
+  sharedImport: [
+    'import { event, log, module } from "rawtoh"',
+    'import { greet } from "/utils/format"',
+    '',
+    '// Use shared function in your action',
+    'await module("twitch").request("chat.say", {',
+    '  message: greet(event.payload.username)',
+    '})',
+  ].join('\n'),
+
+  sharedRelative: [
+    '// Relative imports also work (from the current script\'s directory)',
+    'import { upper } from "./format"',
+    'import { double } from "../math/double"',
+  ].join('\n'),
+
+  tree: [
+    '/twitch',
+    '  /chat',
+    '    /greet          <- action: welcome new users',
+    '    /commands       <- action: handle !commands',
+    '  /subs',
+    '    /alert          <- action: sub notification',
+    '/obs',
+    '  /scenes',
+    '    /auto-switch    <- action: switch scenes automatically',
+    '/utils',
+    '  /format           <- shared: reusable formatting functions',
+    '  /config           <- shared: common configuration',
+    '/alerts',
+    '  /donation         <- action: donation alert',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Scripts" description="Écrivez vos déclencheurs et vos actions en TypeScript pour donner vie à vos automatisations.">
+	<p class="text-muted-foreground leading-7">
+		Les <span class="text-trigger-fg">déclencheurs</span> et les <span class="text-action-fg">actions</span> s’écrivent en TypeScript. Rawtoh exécute votre code dans un environnement sécurisé et isolé (sandbox) chaque fois qu’un <span class="text-event-fg">événement</span> correspondant arrive.
+	</p>
+	<p class="text-muted-foreground leading-7 mt-2">
+		Toutes les API du runtime sont disponibles via <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">import {'{ ... }'} from "rawtoh"</code>. Vous pouvez aussi importer des <span class="text-shared-fg">scripts partagés</span> pour réutiliser du code entre vos automatisations.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">L’éditeur de scripts</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Rawtoh intègre un éditeur de code avec autocomplétion TypeScript et coloration syntaxique. L’éditeur est divisé en trois panneaux :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Explorateur</strong> — une arborescence de tous vos <span class="text-trigger-fg">déclencheurs</span>, <span class="text-action-fg">actions</span> et <span class="text-shared-fg">scripts partagés</span>, organisés par chemin, avec vos <a href="/fr/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400">automatisations</a> à la racine</li>
+		<li><strong class="text-foreground">Éditeur</strong> — l’éditeur de code Monaco dans lequel vous écrivez vos scripts</li>
+		<li><strong class="text-foreground">Activité</strong> — les journaux d’exécution, les <span class="text-event-fg">événements</span> et les traces d’appels aux <span class="text-module-fg">modules</span>, en temps réel</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Vous pouvez ouvrir plusieurs scripts dans des onglets et enregistrer avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">Ctrl+S</code>. L’éditeur propose l’autocomplétion des imports <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> et des chemins de scripts partagés. Un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">Ctrl+Click</code> sur un chemin d’import vous amène au script partagé.
+	</p>
+	<p class="text-muted-foreground leading-7 mt-3">
+		Lorsque l’IA est disponible pour votre organisation, le <a href="/fr/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400">Compagnon</a> de la barre latérale peut écrire ou modifier <span class="text-action-fg">actions</span>, <span class="text-trigger-fg">déclencheurs</span> et <span class="text-shared-fg">scripts partagés</span> à votre place : chaque modification s’affiche en diff, que vous acceptez ou refusez.
+	</p>
+
+	<h2 class="text-xl font-semibold text-trigger-fg mt-10 mb-4 border-b border-trigger-bg pb-2">Écrire le code d’un déclencheur</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le code d’un <span class="text-trigger-fg">déclencheur</span> est une <strong class="text-foreground">fonction de filtrage</strong>. Il reçoit l’<span class="text-event-fg">événement</span> et doit utiliser <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">export default</code> avec une valeur évaluée à vrai (truthy) pour que l’<span class="text-action-fg">action</span> associée s’exécute. Le code d’un déclencheur dispose d’un délai maximal de 5 secondes.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Imports disponibles</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-trigger-bg">
+					<th class="text-left text-trigger-fg px-3 py-2">Import</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event</code></td><td class="px-3 py-2">L’objet événement (name, payload, emitter_group, emitter_name)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-trigger-fg bg-trigger-bg px-1.5 py-0.5 rounded text-sm">trigger</code></td><td class="px-3 py-2">L’objet déclencheur lui-même</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Seuls <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event</code> et <code class="text-trigger-fg bg-trigger-bg px-1.5 py-0.5 rounded text-sm">trigger</code> sont disponibles dans les déclencheurs. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">sleep</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code> ne sont <strong class="text-foreground">pas disponibles</strong> — les appeler lève une erreur.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">L’objet événement</h3>
+	<CodeBlock class="mb-4" code={snippets.eventObject} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Exemples</h3>
+	<CodeBlock class="mb-2" code={snippets.triggerPassthrough} />
+	<CodeBlock class="mb-2" code={snippets.triggerCommand} />
+	<CodeBlock class="mb-2" code={snippets.triggerSub} />
+	<CodeBlock class="mb-4" code={snippets.triggerEarlyReturn} />
+
+	<h2 class="text-xl font-semibold text-action-fg mt-10 mb-4 border-b border-action-bg pb-2">Écrire le code d’une action</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le code d’une <span class="text-action-fg">action</span> contient la <strong class="text-foreground">logique métier</strong> — ce qui se passe réellement lorsque le <span class="text-trigger-fg">déclencheur</span> s’active. Les actions s’exécutent de manière asynchrone, avec un délai maximal de 30 secondes. Le <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">await</code> de premier niveau est pris en charge.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Imports disponibles</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-action-bg">
+					<th class="text-left text-action-fg px-3 py-2">Import</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event</code></td><td class="px-3 py-2">L’événement à l’origine de cette exécution</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-trigger-fg bg-trigger-bg px-1.5 py-0.5 rounded text-sm">trigger</code></td><td class="px-3 py-2">Le déclencheur qui a correspondu</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">module(group, name?)</code></td><td class="px-3 py-2">Renvoie un proxy exposant <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.request()</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.notify()</code></td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code></td><td class="px-3 py-2">Stockage clé-valeur avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.get(key)</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.set(key, value)</code> et la mise à jour atomique <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.update(key, fn)</code></td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log(...args)</code></td><td class="px-3 py-2">Écrit dans les journaux, visibles dans le panneau Activité</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">sleep(ms)</code></td><td class="px-3 py-2">Met l’exécution en pause pendant la durée indiquée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">exit()</code></td><td class="px-3 py-2">Arrête l’action ici et marque le processus comme réussi. Un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">return</code> au niveau racine est interdit dans un module ; c’est le retour anticipé. Impossible à intercepter, et les blocs <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">finally</code> ne s’exécutent pas</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Appeler les méthodes d’un module</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Utilisez la fonction <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">module()</code> pour appeler les méthodes des <span class="text-module-fg">modules</span> connectés :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.moduleCalls} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Exemple complet</h3>
+	<CodeBlock class="mb-4" code={snippets.fullExample} />
+
+	<h2 class="text-xl font-semibold text-shared-fg mt-10 mb-4 border-b border-shared-bg pb-2">Scripts partagés</h2>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Les scripts partagés vous permettent de <strong class="text-foreground">réutiliser du code</strong> dans plusieurs déclencheurs et actions. Ils apparaissent dans l’Explorateur aux côtés de vos actions et déclencheurs.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Utilisez la syntaxe standard <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">export</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">import</code>. Les scripts partagés peuvent être importés par <strong class="text-foreground">chemin absolu</strong> (depuis la racine de l’arborescence) ou par <strong class="text-foreground">chemin relatif</strong> :
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Définir un <span class="text-shared-fg">script partagé</span></h3>
+	<CodeBlock class="mb-4" code={snippets.sharedDefine} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Importer des <span class="text-shared-fg">scripts partagés</span></h3>
+	<CodeBlock class="mb-4" code={snippets.sharedImport} />
+	<CodeBlock class="mb-4" code={snippets.sharedRelative} />
+	<p class="text-muted-foreground leading-7">
+		Les <span class="text-shared-fg">scripts partagés</span> peuvent eux aussi importer depuis <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> et depuis d’autres <span class="text-shared-fg">scripts partagés</span>. En revanche, les <span class="text-shared-fg">scripts partagés</span> importés par des <span class="text-trigger-fg">déclencheurs</span> ne doivent pas utiliser les API réservées aux <span class="text-action-fg">actions</span> (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">sleep</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code>) — les appeler lève une erreur à l’exécution.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Organiser vos scripts</h2>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Les <span class="text-action-fg">actions</span> et les <span class="text-shared-fg">scripts partagés</span> suivent une <strong class="text-foreground">hiérarchie par chemins</strong>, comme un système de fichiers. Regroupez les automatisations liées dans des dossiers :
+	</p>
+	<CodeBlock class="mb-4" lang="text" code={snippets.tree} />
+	<p class="text-muted-foreground leading-7">
+		Vous pouvez activer ou désactiver des dossiers entiers d’un seul coup — pratique pour couper un groupe d’automatisations sans les supprimer.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Conseils</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">Utilisez le panneau Activité</strong> pour déboguer — il affiche en temps réel chaque <span class="text-event-fg">événement</span>, chaque journal d’exécution et chaque appel à un <span class="text-module-fg">module</span>.</li>
+		<li><strong class="text-foreground">Utilisez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log()</code> sans modération</strong> — les journaux apparaissent dans le détail de l’exécution et vous aident à comprendre ce qui se passe.</li>
+		<li><strong class="text-foreground">Utilisez les temporisations</strong> sur les <span class="text-trigger-fg">déclencheurs</span> pour éviter le spam. Choisissez la limitation (throttle : se déclenche d’abord, puis attend) ou l’anti-rebond (debounce : attend, puis se déclenche).</li>
+		<li><strong class="text-foreground">Commencez simplement</strong> — un déclencheur <code class="text-trigger-fg bg-trigger-bg px-1.5 py-0.5 rounded text-sm">export default true</code> associé à une action <code class="text-action-fg bg-action-bg px-1.5 py-0.5 rounded text-sm">log(event.payload)</code> est un excellent moyen d’explorer les données qu’envoie un module.</li>
+		<li><strong class="text-foreground">Utilisez les <span class="text-shared-fg">scripts partagés</span></strong> pour éviter de dupliquer du code entre vos actions — extrayez la logique commune dans <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">/utils/</code> ou un dossier équivalent.</li>
+		<li><strong class="text-foreground">N’utilisez pas <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">return</code> dans les actions</strong> — la valeur de retour est ignorée. Utilisez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">throw</code> pour signaler une erreur.</li>
+		<li><strong class="text-foreground">Utilisez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage.update()</code> pour les compteurs</strong> — un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">get</code> suivi d’un <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">set</code> peut perdre des incréments lorsque deux actions s’exécutent en même temps.</li>
+	</ul>
+</DocsLayout>

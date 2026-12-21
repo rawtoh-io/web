@@ -1,0 +1,117 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/rawtoh-io/rawtoh-web
+
+jobs:
+  # Every pull request: the site must build.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+
+  # Images are only built and deployed from main.
+  build:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha7: ${{ steps.sha.outputs.sha7 }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: sha
+        run: echo "sha7=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:production
+            ${{ env.IMAGE }}:production-${{ steps.sha.outputs.sha7 }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            git.sha=${{ github.sha }}
+          cache-from: type=gha,scope=web-production
+          cache-to: type=gha,mode=max,scope=web-production
+
+  # Deploy to the rawtoh k3s cluster. The image uses the mutable `production`
+  # tag with imagePullPolicy: Always, so restarting the deployment pulls the
+  # build just pushed.
+  # Required secret: KUBE_CONFIG (base64 kubeconfig of the rawtoh cluster).
+  # Required variable: DOMAIN (base domain: the site is served at www.<DOMAIN>).
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure cluster access
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      # Retried: GitHub's runners sometimes time out reaching the cluster API.
+      - name: Apply manifests
+        run: |
+          set -euo pipefail
+          command -v envsubst >/dev/null || sudo apt-get install -y gettext-base
+          export DOMAIN='${{ vars.DOMAIN }}'
+          kubectl kustomize deploy/k8s | envsubst '$DOMAIN' > manifests.yaml
+          for attempt in 1 2 3; do
+            kubectl apply -f manifests.yaml && exit 0
+            echo "::warning::kubectl apply failed (attempt $attempt)"
+            sleep 20
+          done
+          exit 1
+
+      - name: Roll out the new image
+        run: |
+          kubectl -n rawtoh rollout restart deployment/web
+          kubectl -n rawtoh rollout status deployment/web --timeout=300s
+
+      # The rollout only proves the pod is healthy inside the cluster.
+      # A warning only: GitHub's runners sometimes cannot reach the server
+      # (connection timeouts) while it is up for everyone else.
+      - name: Check the public URLs
+        continue-on-error: true
+        run: bash deploy/smoke.sh '${{ vars.DOMAIN }}'
+
+  # Keep the registry under the Free-plan storage quota.
+  cleanup:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          owner: rawtoh-io
+          package-name: rawtoh-web
+          package-type: container
+          min-versions-to-keep: 15

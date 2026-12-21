@@ -1,0 +1,169 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+const no = '—';
+
+// One row per criterion. Cells are short on purpose: the paragraphs below carry the nuance.
+const rows = [
+	{
+		label: 'Built for',
+		cells: ['Live shows and their crews', 'Business apps (CRM, email, sheets)', 'Consumer devices and apps', 'IoT and home automation', 'One streamer, one PC'],
+	},
+	{
+		label: 'How events arrive',
+		cells: ['Pushed over a WebSocket held open by each module', 'Mostly polling, every 1 to 15 minutes depending on plan; webhooks for some apps', 'Polling, up to an hour on the free plan', 'Pushed or polled, depends on the node', 'Pushed, from the local process'],
+	},
+	{
+		label: 'Event to script',
+		cells: ['Under 10 ms', 'Seconds to minutes', 'Minutes', 'Milliseconds', 'Milliseconds'],
+	},
+	{
+		label: 'Bursts (a raid, 300 chat lines a second)',
+		cells: ['Queued, every event processed, none dropped', 'Each event is a billed task; rate limits apply', 'Not designed for it', 'Handled in-process, can stall the flow', 'Handled on the PC'],
+	},
+	{
+		label: 'Where your logic runs',
+		cells: ['Rawtoh servers, in an isolated sandbox per run', 'Zapier servers', 'IFTTT servers', 'Your own machine', 'The streaming PC'],
+	},
+	{
+		label: 'Reaches tools on your PC (OBS)',
+		cells: ['Yes, through a local module or a browser tab', 'No', 'No', 'Yes, same machine', 'Yes, same machine'],
+	},
+	{
+		label: 'Calls back into the same tool',
+		cells: ['Yes, events in and methods out on one connection', 'Separate trigger and action apps', 'One trigger, few actions', 'Yes', 'Yes'],
+	},
+	{
+		label: 'Logic is written as',
+		cells: ['TypeScript, typed from the modules you installed', 'Visual steps, plus an untyped code step', 'Visual applets, filter code on paid plans', 'Visual flows, plus function nodes', 'Visual sub-actions, plus C# snippets'],
+	},
+	{
+		label: 'Shared code between automations',
+		cells: ['Shared scripts, imported by path', no, no, 'Subflows', 'Reusable actions'],
+	},
+	{
+		label: 'Persistent state',
+		cells: ['Key-value storage per organization, atomic updates', 'Storage by Zapier, a separate app', no, 'Context store, per node, flow or global', 'Global variables'],
+	},
+	{
+		label: 'Burst control',
+		cells: ['Throttle and debounce on any trigger', 'Per-step delay and filters', no, 'Delay and rate-limit nodes', 'Per-action cooldowns'],
+	},
+	{
+		label: 'A control panel for the crew',
+		cells: ['The Board: buttons in any browser, each tap attributed to its user', no, 'Manual applets on your own phone', 'Dashboard, single user', 'Stream Deck plugin, one PC'],
+	},
+	{
+		label: 'Team and roles',
+		cells: ['Organizations with owner, member and viewer', 'Team plans', no, 'Single instance, shared login', 'Single user'],
+	},
+	{
+		label: 'Crash isolation',
+		cells: ['Per-run sandbox with memory, stack and time limits', 'Per task', 'Per applet', 'One process: a bad function node stalls the rest', 'One process on the PC'],
+	},
+	{
+		label: 'Record of what ran',
+		cells: ['Every run with its event, logs and each module call', 'Task history', 'Activity log', 'Debug sidebar', 'Logs on disk'],
+	},
+	{
+		label: 'Adding a new integration',
+		cells: ['Any program that opens a WebSocket, with a TypeScript or Rust SDK', 'Zapier developer platform', 'IFTTT developer platform, paid', 'Write a node in JavaScript', 'C# plugin'],
+	},
+	{
+		label: 'AI assistant',
+		cells: ['The Companion: reads your explorer and modules, proposes diffs, drives your tools', 'Copilot that builds Zaps', 'AI applet creation', no, no],
+	},
+	{
+		label: 'Works with the internet down',
+		cells: ['No, triggers pause until Rawtoh is back', 'No', 'No', 'Yes', 'Yes'],
+	},
+	{
+		label: 'Keeps running with the PC off',
+		cells: ['Yes, scripts run server-side', 'Yes', 'Yes', 'Only if hosted elsewhere', 'No'],
+	},
+];
+const tools = ['Rawtoh', 'Zapier', 'IFTTT', 'Node-RED', 'Streamer.bot'];
+---
+
+<DocsLayout title="Why Rawtoh" seoTitle="Rawtoh vs Streamer.bot, Zapier, Node-RED" description="What Rawtoh does that Zapier, IFTTT, Node-RED and Streamer.bot do not, and when another tool is the better choice.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh is often described as "Zapier for streamers". The comparison is useful for a first glance and wrong in the details, so here is the honest version: where Rawtoh is different, and where one of the others is the right tool.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">The short version</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">Zapier and IFTTT</strong> connect web apps on a schedule. They cannot see OBS on your PC, and a sub that triggers a minute later is a sub nobody thanked on air.</li>
+		<li><strong class="text-foreground">Node-RED</strong> is fast and local, but it is one instance for one person, with every flow sharing one process and one login.</li>
+		<li><strong class="text-foreground">Streamer.bot</strong> is the closest in spirit: deep Twitch and OBS integration, instant. It lives on one Windows PC, for one operator.</li>
+		<li><strong class="text-foreground">Rawtoh</strong> is a hosted, real-time event bus for a show: events are pushed, scripts are typed TypeScript, and the crew runs the Board from their own browsers.</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Side by side</h2>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm min-w-[56rem]">
+			<thead>
+				<tr class="border-b border-border text-left text-muted-foreground">
+					<th class="px-3 py-2 font-medium"></th>
+					{tools.map((t, i) => <th class={`px-3 py-2 font-medium ${i === 0 ? 'text-foreground' : ''}`}>{t}</th>)}
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground align-top">
+				{rows.map((row) => (
+					<tr class="border-b border-border">
+						<th scope="row" class="px-3 py-2 font-medium text-foreground text-left">{row.label}</th>
+						{row.cells.map((cell, i) => <td class={`px-3 py-2 ${i === 0 ? 'text-foreground' : ''}`}>{cell}</td>)}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground text-sm leading-6 mb-4">
+		Rawtoh figures are medians measured in production. Figures for the other tools come from their public documentation and plans at the time of writing, and vary by plan.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What is actually different</h2>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Pushed, not polled</h3>
+	<p class="text-muted-foreground leading-7">
+		Each module holds a WebSocket open to Rawtoh and pushes events as they happen. A chat message goes through a persistent queue, a trigger condition and an action, and is back in OBS in tens of milliseconds. Zapier and IFTTT check for new data on a schedule, which is fine for an invoice and useless for a raid.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Bursts are the normal case</h3>
+	<p class="text-muted-foreground leading-7">
+		A raid or a hype train is hundreds of events in a few seconds. Rawtoh queues every one of them and acknowledges only once your scripts have run; nothing is dropped and nothing is billed per event. Throttle and debounce on the trigger turn fifty gifted subs into one thank-you. On a task-priced service, the same burst is a bill.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">The same connection goes both ways</h3>
+	<p class="text-muted-foreground leading-7">
+		A module emits events and answers method calls over one socket. The OBS module reports a scene change and switches scenes; the Twitch module reports a sub and sends the thank-you; the Board reports a tap and repaints the button. There is no "trigger app" and "action app" split, and OBS on your PC is reachable through a local module that needs no inbound port.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Real code, and that is the point</h3>
+	<p class="text-muted-foreground leading-7">
+		Visual builders stop where their boxes stop: the moment you need a condition the box does not have, you are out. Rawtoh triggers and actions are TypeScript in a full editor, so there is no ceiling: if you can describe it, you can script it. Event payloads and module methods are typed from the manifests of the modules you installed, so autocompletion knows that a Twitch chat message has <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">is_subscriber</code> and that OBS wants <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">sceneName</code>. Shared scripts hold the code several actions have in common. A quiz with questions, scores, a board and an OBS overlay is three actions and three shared scripts, not fifty nodes.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">A crew, not a user</h3>
+	<p class="text-muted-foreground leading-7">
+		Organizations have owners, members and viewers. The Board is a grid of buttons any of them opens in a browser; every tap is an event that carries who pressed it. Scripts run on Rawtoh, so the show keeps reacting when the streaming PC is busy or the editor is closed.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Each run in its own sandbox</h3>
+	<p class="text-muted-foreground leading-7">
+		Every execution gets a fresh JavaScript sandbox with memory, stack and time limits. A script that loops forever is stopped and reported; other automations never notice. In Node-RED and Streamer.bot, your code runs inside the tool's own process.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">The Companion</h3>
+	<p class="text-muted-foreground leading-7">
+		An assistant in the sidebar that reads your explorer and your modules, writes and edits scripts as diffs you accept or reject, and can call your tools directly with your own permissions. Zapier and IFTTT have AI that builds a flow from a sentence; none of the four has one that knows the modules you actually connected.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">When another tool is the right choice</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">You need an app Rawtoh has no module for.</strong> Zapier and IFTTT have thousands of integrations and Node-RED thousands of nodes. Rawtoh has a handful, all built for the show. You can write your own module, but if the job is "when a row lands in Sheets, email it", Zapier is already done.</li>
+		<li><strong class="text-foreground">Your needs are three fixed rules and will stay that way.</strong> A sub alert, a BRB button, a timed reminder: Streamer.bot or Node-RED wire that in an afternoon, and the power of a real script is more than the job calls for. Rawtoh starts paying off when the rules have state, exceptions and several tools in the loop, which is where visual builders run out of boxes.</li>
+		<li><strong class="text-foreground">You need it to work with no internet.</strong> Rawtoh is hosted. If your connection drops, triggers pause until it is back. Node-RED and Streamer.bot keep running on the machine in front of you.</li>
+		<li><strong class="text-foreground">You call arbitrary HTTP APIs from your logic.</strong> A Rawtoh script talks to modules only; there is no generic fetch. Zapier's Webhooks step and Node-RED's HTTP request node do that out of the box.</li>
+		<li><strong class="text-foreground">You stream alone from one Windows PC and that is the plan.</strong> Streamer.bot is free, local, and deeply integrated with Twitch and OBS. Rawtoh still gives you typed scripts, a run history and a show that reacts with the PC asleep, but the gap is smaller.</li>
+	</ul>
+</DocsLayout>
