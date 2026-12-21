@@ -1,0 +1,95 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Board Module" seoTitle="Board: a browser stream deck for your crew" description="A customizable control panel for your stream — shareable with your team.">
+	<p class="text-muted-foreground leading-7">
+		The <span class="text-module-fg font-medium">Board</span> module is an interactive control panel that runs in the browser. Design a custom grid of buttons, share a link with your moderators, and let them control your stream from anywhere — no app to install, just a browser.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What is the Board?</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Think of it as a <strong class="text-foreground">web-based stream deck</strong>. You design a grid layout with buttons, switches, and text elements. When someone clicks a button, Rawtoh receives the event and can trigger any automation you've set up.
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Custom layout</strong> — design your grid with drag-and-drop. Set colors, images, labels, and sizes.</li>
+		<li><strong class="text-foreground">Multiple boards</strong> — create different boards for different situations (stream controls, alerts, giveaways).</li>
+		<li><strong class="text-foreground">Shareable</strong> — your mods open a link and they're ready. No install: they sign in with their Rawtoh account, and any member of your organization (even a <em>viewer</em>) can use the board.</li>
+		<li><strong class="text-foreground">Any device</strong> — works on phone, tablet, or desktop.</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Element types</h2>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Type</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><strong class="text-foreground">Button</strong></td><td class="px-3 py-2">Clickable — sends an event to Rawtoh when pressed</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><strong class="text-foreground">Switch</strong></td><td class="px-3 py-2">Clickable — navigates to another board (like pages)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><strong class="text-foreground">Text</strong></td><td class="px-3 py-2">Display only — shows information (updated in real time)</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Each element can be styled with colors, background images or videos, custom labels, and CSS. Elements can span multiple grid cells.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Events</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		The Board emits one event you can use as a <span class="text-trigger-fg">trigger</span>:
+	</p>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Event</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">board.click</code></td><td class="px-3 py-2">A button or switch was clicked on the board</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		The payload carries <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board_id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board_slug</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_slug</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_text</code> and <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_type</code> — so a <span class="text-trigger-fg">trigger</span> can filter on <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.payload.element_slug === "brb"</code>. The click is attributed to the Rawtoh user who pressed it, visible in the Activity panel.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Live updates</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Rawtoh can update the board in real time from your <span class="text-action-fg">actions</span>. This lets the board reflect the current state of your stream:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element.update_text</code> — change the text on a button or element</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element.update_color</code> — change the color of an element</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element.update_image</code> — change the background image</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board.update_color</code> — change the board background color</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board.update_image</code> — change the board background image</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board.list_elements</code> — list the elements of a board, optionally filtered by type</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Elements are addressed by their <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">slug</code>, e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">{'module("board").notify("element.update_text", { slug: "subs", text: "142 subs" })'}</code>. These updates are <strong class="text-foreground">temporary</strong> — they change what's displayed without modifying the board design. Perfect for dynamic info like viewer count, current scene, or song name.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Example automations</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="text-event-fg font-medium">"BRB" button clicked</span> → switch OBS to BRB scene, mute mic, post a message in chat</li>
+		<li><span class="text-event-fg font-medium">"Giveaway" button clicked</span> → pick a random viewer from chat, announce the winner</li>
+		<li><span class="text-event-fg font-medium">"Shoutout" button clicked</span> → shoutout the last raider on Twitch</li>
+		<li><span class="text-event-fg font-medium">Scene changes on OBS</span> → update the board to highlight the active scene button</li>
+		<li><span class="text-event-fg font-medium">Sub count changes</span> → update a text element on the board with the current count</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Getting started</h2>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7">
+		<li>Open the Board module site and sign in with your Rawtoh account (as an <strong class="text-foreground">owner</strong> of the organization)</li>
+		<li>In the admin panel, go to <strong class="text-foreground">Rawtoh</strong> and click <strong class="text-foreground">Install with Rawtoh</strong> — the module creates its <span class="text-module-fg">instance</span>, enrolls its key pair and connects. No token to copy</li>
+		<li>Create your first board, add buttons and arrange them in the grid</li>
+		<li>In Rawtoh, create <span class="text-trigger-fg">triggers</span> that listen for <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">board.click</code> events</li>
+		<li>Share the board link with your team — invite them to your organization and they can start clicking right away</li>
+	</ol>
+</DocsLayout>

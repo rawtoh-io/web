@@ -1,0 +1,58 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Premiers pas" description="Découvrez les bases de Rawtoh — connectez vos outils, réagissez aux événements et automatisez tout.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh est une plateforme d’automatisation en temps réel. Vous connectez des outils externes (les <span class="text-module-fg">modules</span>), ils émettent des <span class="text-event-fg">événements</span>, et vos scripts y réagissent instantanément.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Comment ça marche</h2>
+	<p class="text-muted-foreground leading-7 mb-4">Tout, dans Rawtoh, suit une boucle simple :</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-module-fg">Connecter</strong> — Installez un <span class="text-module-fg">module</span> et enrôlez-le avec un jeton à usage unique.</li>
+		<li><strong class="text-event-fg">Recevoir</strong> — Le module émet des <span class="text-event-fg">événements</span> vers Rawtoh.</li>
+		<li><strong class="text-trigger-fg">Réagir</strong> — Les <span class="text-trigger-fg">déclencheurs</span> repèrent les événements correspondants et lancent des actions.</li>
+		<li><strong class="text-action-fg">Exécuter</strong> — Les <span class="text-action-fg">actions</span> appellent des méthodes sur d’autres modules.</li>
+	</ol>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Démarrage rapide</h2>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">1. Créez un compte</h3>
+	<p class="text-muted-foreground leading-7">
+		Rendez-vous sur <a href="https://app.rawtoh.io" class="text-primary hover:underline">S’inscrire</a> et créez votre compte. Vous devrez vérifier votre adresse e-mail avant de continuer. Créez ensuite votre première organisation — c’est là que vivent tous vos modules, vos scripts et vos données.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">2. Configurez un module</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Les modules hébergés — <a href="/fr/docs/modules/twitch" class="text-foreground underline underline-offset-4 hover:text-module-fg">Twitch</a>, <a href="/fr/docs/modules/obs" class="text-foreground underline underline-offset-4 hover:text-module-fg">OBS</a>, <a href="/fr/docs/modules/board" class="text-foreground underline underline-offset-4 hover:text-module-fg">Tableau</a> — s’installent tout seuls : ouvrez le site du module, connectez-vous avec votre compte Rawtoh et cliquez sur <strong class="text-foreground">Installer avec Rawtoh</strong>. Rien à copier.
+	</p>
+	<p class="text-muted-foreground leading-7">
+		Pour tout autre module, allez dans <strong class="text-foreground">Module → Instances</strong> et ajoutez une <span class="text-module-fg">instance de module</span>. Vous obtenez un <strong class="text-foreground">jeton d’enrôlement</strong> (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rth_e_…</code>) — affiché <strong class="text-foreground">une seule fois</strong>, valable <strong class="text-foreground">15 minutes</strong> et à <strong class="text-foreground">usage unique</strong>. Collez-le dans votre module : il génère sa propre paire de clés, consomme le jeton, puis se connecte désormais en WebSocket et commence à envoyer des <span class="text-event-fg">événements</span>. Consultez la page <a href="/fr/docs/modules" class="text-foreground underline underline-offset-4 hover:text-module-fg">Modules</a> pour les détails.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">3. Écrivez votre premier déclencheur + action</h3>
+	<p class="text-muted-foreground leading-7">
+		Ouvrez l’<strong class="text-foreground">Éditeur de scripts</strong>. Créez une <span class="text-action-fg">action</span> (le code qui s’exécute) et un <span class="text-trigger-fg">déclencheur</span> (la règle qui la lance). Associez le déclencheur à un événement précis de votre module, puis activez les deux.
+	</p>
+	<p class="text-muted-foreground leading-7 mt-3">
+		Vous préférez décrire ce que vous voulez ? Lorsque l’IA est disponible pour votre organisation, demandez au <a href="/fr/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400"><strong class="text-violet-400">Compagnon</strong></a> de la barre latérale : expliquez ce qui doit se passer et quand, et il écrit les <span class="text-trigger-fg">déclencheurs</span> et les <span class="text-action-fg">actions</span> à votre place.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">4. Regardez-le fonctionner</h3>
+	<p class="text-muted-foreground leading-7">
+		Lorsque votre <span class="text-module-fg">module</span> émet un <span class="text-event-fg">événement</span> correspondant, Rawtoh exécute automatiquement votre <span class="text-action-fg">action</span>. Ouvrez le <strong class="text-foreground">panneau Activité</strong> pour consulter les journaux des processus, leur sortie et les appels aux modules.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Les concepts clés en un coup d’œil</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="inline-flex items-center rounded-md bg-event-bg text-event-fg px-2 py-0.5 text-xs font-medium">Événement</span> — Quelque chose qui s’est produit — émis par un module (par ex. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.message</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">eventsub.stream_online</code>).</li>
+		<li><span class="inline-flex items-center rounded-md bg-trigger-bg text-trigger-fg px-2 py-0.5 text-xs font-medium">Déclencheur</span> — Une règle qui surveille un événement précis et décide si une action doit s’exécuter.</li>
+		<li><span class="inline-flex items-center rounded-md bg-action-bg text-action-fg px-2 py-0.5 text-xs font-medium">Action</span> — Du code TypeScript qui s’exécute lorsqu’un déclencheur se déclenche.</li>
+		<li><span class="inline-flex items-center rounded-md bg-module-bg text-module-fg px-2 py-0.5 text-xs font-medium">Module</span> — La définition d’une intégration (Twitch, OBS, etc.).</li>
+		<li><span class="inline-flex items-center rounded-md bg-module-bg text-module-fg px-2 py-0.5 text-xs font-medium">Instance de module</span> — Une connexion réelle et active d’un module, authentifiée par sa propre paire de clés.</li>
+		<li><span class="inline-flex items-center rounded-md bg-violet-500/10 text-violet-400 px-2 py-0.5 text-xs font-medium">Compagnon</span> — L’<a href="/fr/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400">assistant IA</a> de la barre latérale qui écrit, modifie et réorganise vos scripts à la demande.</li>
+		<li><strong class="text-foreground">Processus</strong> — La trace d’une exécution d’automatisation : <span class="text-event-fg">événement</span> → <span class="text-trigger-fg">déclencheur</span> → <span class="text-action-fg">action</span>.</li>
+		<li><strong class="text-foreground">Stockage</strong> — Un magasin clé-valeur que vos scripts peuvent lire et écrire.</li>
+	</ul>
+</DocsLayout>

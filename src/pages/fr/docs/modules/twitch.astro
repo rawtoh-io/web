@@ -1,0 +1,125 @@
+---
+import DocsLayout from '../../../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Module Twitch" seoTitle="Automatiser Twitch : chat, subs, raids" description="Intégration Twitch complète — chat, événements, modération, points de chaîne et plus encore.">
+	<p class="text-muted-foreground leading-7">
+		Le module <span class="text-module-fg font-medium">Twitch</span> relie votre chaîne Twitch à Rawtoh. Il capte tout ce qui se passe sur votre stream — messages du chat, abonnements, raids, bits, points de chaîne — et permet à vos automatisations d’y réagir instantanément.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Premiers pas</h2>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>Ouvrez le site du module Twitch et connectez-vous avec votre compte Rawtoh — même session que le tableau de bord, pas de connexion séparée</li>
+		<li>Choisissez votre organisation et cliquez sur <strong class="text-foreground">Connecter un compte Twitch</strong> pour autoriser le module sur Twitch</li>
+		<li>Cliquez sur <strong class="text-foreground">Installer avec Rawtoh</strong>. Le module crée une <span class="text-module-fg">instance de module</span> dans votre organisation, enrôle sa propre paire de clés et se connecte — il n’y a aucun jeton à copier. Le rôle <strong class="text-foreground">propriétaire</strong> est requis</li>
+	</ol>
+	<p class="text-muted-foreground leading-7">
+		Chaque compte Twitch connecté est une instance à part entière : vous pouvez donc faire tourner une chaîne principale et un compte de bot côte à côte, et cibler l’un ou l’autre avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module("twitch", "&lt;instance&gt;")</code>.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Événements</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le module Twitch émet des événements pour tout ce qui se passe sur votre chaîne. Utilisez-les comme <span class="text-trigger-fg">déclencheurs</span> pour lancer vos automatisations.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Événements du chat</h3>
+	<div class="overflow-x-auto mb-6">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Événement</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.message</code></td><td class="px-3 py-2">Un message est envoyé dans le chat</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.action</code></td><td class="px-3 py-2">Un message d’action /me</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.sub</code></td><td class="px-3 py-2">Quelqu’un s’abonne</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.resub</code></td><td class="px-3 py-2">Quelqu’un se réabonne</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.sub_gift</code></td><td class="px-3 py-2">Un abonnement est offert</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.community_sub</code></td><td class="px-3 py-2">Plusieurs abonnements offerts d’un coup</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.raid</code></td><td class="px-3 py-2">Un raid arrive</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.ban</code></td><td class="px-3 py-2">Un utilisateur est banni</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.timeout</code></td><td class="px-3 py-2">Un utilisateur est exclu temporairement</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.announcement</code></td><td class="px-3 py-2">Une annonce est envoyée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.whisper</code></td><td class="px-3 py-2">Un chuchotement est reçu</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Événements de la chaîne (EventSub)</h3>
+	<div class="overflow-x-auto mb-6">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Événement</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.stream_online</code></td><td class="px-3 py-2">Le stream passe en direct</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.stream_offline</code></td><td class="px-3 py-2">Le stream passe hors ligne</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_follow</code></td><td class="px-3 py-2">Nouveau follower</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_cheer</code></td><td class="px-3 py-2">Bits envoyés</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_raid</code></td><td class="px-3 py-2">La chaîne reçoit un raid</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_reward_redemption_add</code></td><td class="px-3 py-2">Récompense de points de chaîne utilisée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_poll_begin</code></td><td class="px-3 py-2">Sondage lancé</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_poll_end</code></td><td class="px-3 py-2">Sondage terminé</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_prediction_begin</code></td><td class="px-3 py-2">Prédiction lancée</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_hype_train_begin</code></td><td class="px-3 py-2">Hype train lancé</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.channel_ad_break_begin</code></td><td class="px-3 py-2">Coupure publicitaire lancée</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Ce que vous pouvez faire</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Appelez ces méthodes depuis vos <span class="text-action-fg">actions</span> pour interagir avec Twitch :
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Chat</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.say</code> — envoyer un message dans le chat</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.send_announcement</code> — envoyer une annonce</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.shoutout</code> — faire un shoutout à un autre streamer</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.get_chatters</code> — récupérer la liste des spectateurs</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Chaîne</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel.update</code> — modifier le titre, le jeu, la langue ou les tags</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel.get_info</code> — récupérer les informations de la chaîne</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel.get_follower_count</code> — récupérer le nombre de followers</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel.start_commercial</code> — lancer une publicité</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Modération</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">moderation.ban</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">moderation.timeout</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">moderation.unban</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">moderation.delete_messages</code> — supprimer des messages</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">moderation.add_moderator</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">moderation.remove_moderator</code></li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Sondages, prédictions et raids</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">polls.create</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">polls.end</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">predictions.create</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">predictions.resolve</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">raids.start</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">raids.cancel</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">clips.create</code> — créer un clip</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Points de chaîne et VIP</h3>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel_points.get_rewards</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">channel_points.create_reward</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">vips.get</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">vips.add</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">vips.remove</code></li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Exemples d’automatisations</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="text-event-fg font-medium">Nouvel abonné</span> → envoyer un remerciement personnalisé dans le chat, mettre à jour un overlay de compteur d’abonnés</li>
+		<li><span class="text-event-fg font-medium">Arrivée d’un raid</span> → faire un shoutout au raideur, basculer OBS sur une scène de bienvenue</li>
+		<li><span class="text-event-fg font-medium">Récompense de points de chaîne utilisée</span> → changer le titre du stream, jouer un son dans OBS</li>
+		<li><span class="text-event-fg font-medium">Commande du chat</span> → filtrer sur le contenu du message, répondre avec des informations dynamiques issues du stockage</li>
+		<li><span class="text-event-fg font-medium">Début d’un hype train</span> → publier sur Discord, mettre à jour le tableau avec l’état du hype train</li>
+	</ul>
+</DocsLayout>

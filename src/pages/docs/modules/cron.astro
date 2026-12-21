@@ -1,0 +1,94 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const snippets = {
+  trigger: [
+    'import { event } from "rawtoh"',
+    '',
+    '// Several crons can fire at the same minute: pick yours by name.',
+    'export default event.payload.name === "daily-recap"',
+  ].join('\n'),
+  action: [
+    'import { event, module, storage } from "rawtoh"',
+    '',
+    'const subs = (await storage.get("subs-today")) ?? 0',
+    'await module("discord").request("message.send", {',
+    '  channel_id: "123456789012345678",',
+    '  content: `Recap for ${new Date(event.payload.timestamp).toLocaleDateString()}: ${subs} new subs`,',
+    '})',
+    'await storage.set("subs-today", 0)',
+  ].join('\n'),
+  list: [
+    'import { module } from "rawtoh"',
+    '',
+    'const crons = await module("cron").request("cron.list")',
+    '// [{ name: "daily-recap", schedule: "0 9 * * *", timezone: "Europe/Paris", next_run: 1760000000000 }]',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Cron Module" seoTitle="Scheduled stream automations (cron)" description="Scheduled triggers — run your automations every minute, every morning, or on any cron expression.">
+	<p class="text-muted-foreground leading-7">
+		The <span class="text-module-fg font-medium">Cron</span> module fires <span class="text-event-fg">events</span> on a schedule. Define as many named crons as you like, each with its own expression and timezone, and use them as <span class="text-trigger-fg">triggers</span>: a daily recap, a reminder every hour of stream, a cleanup at midnight.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Getting started</h2>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>Open the Cron module site and sign in with your Rawtoh account — same session as the dashboard</li>
+		<li>Pick your organization and click <strong class="text-foreground">Install with Rawtoh</strong>. The module creates a <span class="text-module-fg">module instance</span> in your organization, enrolls its key pair and connects. You need the <strong class="text-foreground">owner</strong> role</li>
+		<li>Add your crons: a <strong class="text-foreground">name</strong>, a <strong class="text-foreground">schedule</strong> in cron syntax and a <strong class="text-foreground">timezone</strong></li>
+	</ol>
+	<p class="text-muted-foreground leading-7 mb-4">
+		One instance per organization is enough: every cron it holds emits the same event, told apart by its name.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Schedules</h3>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Standard five-field cron expressions, evaluated in the cron's timezone (an IANA name such as <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">Europe/Paris</code>), so daylight saving is handled for you.
+	</p>
+	<div class="overflow-x-auto mb-6">
+		<table class="w-full text-sm">
+			<thead><tr class="border-b border-border"><th class="text-left text-foreground px-3 py-2">Expression</th><th class="text-left text-foreground px-3 py-2">Fires</th></tr></thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">* * * * *</code></td><td class="px-3 py-2">Every minute</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">*/15 * * * *</code></td><td class="px-3 py-2">Every 15 minutes</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">0 9 * * *</code></td><td class="px-3 py-2">Every day at 09:00</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">0 20 * * 5</code></td><td class="px-3 py-2">Fridays at 20:00</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">0 0 1 * *</code></td><td class="px-3 py-2">First day of the month at midnight</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Events</h2>
+	<div class="overflow-x-auto mb-6"><table class="w-full text-sm"><thead><tr class="border-b border-event-bg"><th class="text-left text-event-fg px-3 py-2">Event</th><th class="text-left text-foreground px-3 py-2">Description</th></tr></thead><tbody class="text-muted-foreground">
+		<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">cron.tick</code></td><td class="px-3 py-2">A cron fired. The payload carries its <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">name</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">schedule</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">timezone</code> and the <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">timestamp</code> (epoch, milliseconds)</td></tr>
+	</tbody></table></div>
+	<p class="text-muted-foreground leading-7 mb-4">
+		There is one event for every cron of the instance. A <span class="text-trigger-fg">trigger</span> on <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">cron.tick</code> therefore filters on the name:
+	</p>
+	<CodeBlock class="mb-4" code={snippets.trigger} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What you can do</h2>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">cron.list</code> — the crons of the instance with their next run, handy to show "next recap at…" somewhere</li>
+	</ul>
+	<CodeBlock class="mb-4" code={snippets.list} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		Crons are created and edited on the module site, not from scripts, so a schedule can't change itself by accident.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Example: a daily recap in Discord</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		A cron named <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">daily-recap</code> on <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">0 9 * * *</code>, the trigger above, and this <span class="text-action-fg">action</span>:
+	</p>
+	<CodeBlock class="mb-6" code={snippets.action} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Example automations</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="text-event-fg font-medium">Every hour while live</span> → remind chat about the schedule, rotate a sponsor message</li>
+		<li><span class="text-event-fg font-medium">Every morning</span> → post yesterday's stats in Discord, reset the daily counters in storage</li>
+		<li><span class="text-event-fg font-medium">Five minutes before stream</span> → switch OBS to the starting-soon scene, update the Twitch title</li>
+		<li><span class="text-event-fg font-medium">Every night</span> → clean up expired entries in storage</li>
+	</ul>
+</DocsLayout>

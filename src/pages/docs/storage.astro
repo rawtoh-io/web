@@ -1,0 +1,108 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+
+const snippets = {
+  read: [
+    'import { storage } from "rawtoh"',
+    '',
+    'const count = await storage.get("sub_count")',
+    "// Returns the stored value, or undefined if the key doesn't exist",
+  ].join('\n'),
+
+  write: [
+    'import { storage } from "rawtoh"',
+    '',
+    'await storage.set("sub_count", 42)',
+    'await storage.set("last_user", { name: "alice", time: Date.now() })',
+    '// Values can be any JSON-serializable data',
+  ].join('\n'),
+
+  update: [
+    'import { storage } from "rawtoh"',
+    '',
+    '// Read-modify-write in one step. The function receives the current value',
+    '// (undefined if the key does not exist) and returns the new one.',
+    'const count = await storage.update("sub_count", (n) => (n ?? 0) + 1)',
+    '',
+    'await storage.update("seen_users", (list) => [...(list ?? []), "alice"])',
+  ].join('\n'),
+
+  practical: [
+    'import { event, module, storage } from "rawtoh"',
+    '',
+    '// Track how many times each user has used a command',
+    'const user = event.payload.username',
+    'const key = `cmd_count:${user}`',
+    '',
+    'const count = await storage.update(key, (n) => (n ?? 0) + 1)',
+    '',
+    'await module("twitch").request("chat.say", {',
+    "  message: `@${user}, you've used this command ${count} times!`",
+    '})',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Storage" description="A persistent key-value store for your automation scripts.">
+	<p class="text-muted-foreground leading-7">
+		Storage is a persistent key-value store scoped to your organization. Your scripts can use it to remember data between executions.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">What is it?</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Each organization has its own storage — a simple key-value database where keys are strings and values are arbitrary JSON. Storage persists across all script executions, making it perfect for:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Counters</strong> — subscriber count, command usage</li>
+		<li><strong class="text-foreground">State tracking</strong> — current scene, last greeted user</li>
+		<li><strong class="text-foreground">Configuration</strong> — custom responses, thresholds</li>
+		<li><strong class="text-foreground">User data</strong> — points, preferences</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Using storage in scripts</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Inside your <span class="text-action-fg">action</span> code, import <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code> from <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code>:
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Read a value</h3>
+	<CodeBlock class="mb-4" code={snippets.read} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Write a value</h3>
+	<CodeBlock class="mb-4" code={snippets.write} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Update a value atomically</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Two <span class="text-action-fg">actions</span> can run at the same time — two chat messages a few milliseconds apart, for instance. A <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">get</code> followed by a <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">set</code> would let one overwrite the other. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage.update()</code> applies your function to the current value and writes the result only if nobody else wrote in between, retrying otherwise. It returns the value that was written.
+	</p>
+	<CodeBlock class="mb-4" code={snippets.update} />
+	<p class="text-muted-foreground leading-7">
+		The function must be <strong class="text-foreground">synchronous and side-effect free</strong>: it may be replayed on a write conflict. Don't <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">await</code> or call modules inside it.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Practical example</h3>
+	<CodeBlock class="mb-4" code={snippets.practical} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Managing storage in the UI</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		You can also view and edit storage entries directly from the dashboard. Go to the <strong class="text-foreground">Storage</strong> page in the sidebar to:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Browse all key-value pairs</li>
+		<li>Create new entries</li>
+		<li>Edit existing values with the JSON editor</li>
+		<li>Delete entries</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		This is useful for setting up initial configuration, debugging script state, or manually adjusting values.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Tips</h2>
+	<ul class="space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">Use prefixes</strong> to namespace your keys — <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">points:alice</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">config:greeting</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">state:current_scene</code>.</li>
+		<li><strong class="text-foreground">Values are JSON</strong> — you can store objects and arrays, not just strings and numbers.</li>
+		<li><strong class="text-foreground">Storage is organization-scoped</strong> — all scripts in the same organization share the same storage, which makes it easy to share data between automations.</li>
+		<li><strong class="text-foreground">Reads are fast</strong> — don't hesitate to use storage in frequently-triggered <span class="text-action-fg">actions</span>.</li>
+		<li><strong class="text-foreground">Counters and lists go through <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">update()</code></strong> — reserve <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">set()</code> for values that don't depend on what was there before.</li>
+	</ul>
+</DocsLayout>

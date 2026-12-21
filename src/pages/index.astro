@@ -1,0 +1,46 @@
+---
+import Landing from '../components/Landing';
+import Seo from '../components/Seo.astro';
+import '../styles/global.css';
+import { m } from '../paraglide/messages.js';
+import { getLocale } from '../paraglide/runtime.js';
+
+const title = m.meta_title();
+const description = m.meta_description();
+const site = Astro.site?.href ?? 'https://www.rawtoh.io/';
+// No rating or review: Google shows no rich result without them, and none exist yet.
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{ '@type': 'Organization', '@id': `${site}#org`, name: 'Rawtoh', url: site, logo: new URL('/logo.svg', site).href },
+		{ '@type': 'WebSite', '@id': `${site}#website`, name: 'Rawtoh', url: site, inLanguage: ['en', 'fr'], publisher: { '@id': `${site}#org` } },
+		{
+			'@type': 'SoftwareApplication',
+			name: 'Rawtoh',
+			url: site,
+			description,
+			applicationCategory: 'MultimediaApplication',
+			operatingSystem: 'Web',
+			offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+			publisher: { '@id': `${site}#org` },
+		},
+	],
+};
+---
+
+<html lang={getLocale()}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<Seo title={title} description={description} localized />
+		<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" type="image/svg+xml" href="/logo.svg" />
+	</head>
+	<body class="dark bg-background text-foreground">
+		<Landing client:load />
+	</body>
+</html>

@@ -1,0 +1,143 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const snippets = {
+  moduleCalls: [
+    'import { module } from "rawtoh"',
+    '',
+    '// By group only (picks the most recently connected instance)',
+    'await module("twitch").request("chat.say", { message: "Hello!" })',
+    '',
+    '// By group and instance name (targets a specific instance)',
+    'await module("twitch", "main-bot").request("chat.say", { message: "Hello!" })',
+    '',
+    "// Fire-and-forget (doesn't wait for the module's response)",
+    'await module("obs").notify("scene.set_current", { sceneName: "BRB" })',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Modules" description="Les modules font le lien entre Rawtoh et le monde extérieur — découvrez comment ils fonctionnent.">
+	<p class="text-muted-foreground leading-7">
+		Les <span class="text-module-fg">modules</span> font le lien entre Rawtoh et le monde extérieur. Ils se connectent à des services externes et permettent à vos automatisations d’interagir avec eux.
+	</p>
+
+	<h2 class="text-xl font-semibold text-module-fg mt-10 mb-4 border-b border-module-bg pb-2">Module (définition)</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Un <span class="text-module-fg font-medium">module</span> (aussi appelé définition de module ou groupe de modules) décrit une intégration. Il définit :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Un <strong class="text-foreground">slug</strong> — un identifiant unique comme <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">twitch</code>, <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">obs</code> ou <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">spotify</code></li>
+		<li>Un <strong class="text-foreground">nom</strong> — un libellé lisible par un humain</li>
+		<li>Un <strong class="text-foreground">manifeste</strong> — un document OpenRPC décrivant ce que le module sait faire</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Modules privés et modules publics</h3>
+	<p class="text-muted-foreground leading-7 mb-2">Une définition de module peut être :</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Publique</strong> — visible par toutes les organisations. Ce sont les intégrations partagées (par ex. Twitch, OBS).</li>
+		<li><strong class="text-foreground">Privée</strong> — limitée à une seule organisation. Seuls les membres de cette organisation peuvent l’utiliser.</li>
+	</ul>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Le manifeste</h3>
+	<p class="text-muted-foreground leading-7 mb-2">Le manifeste est le contrat d’API du module, rédigé sous la forme d’un document <a href="https://spec.open-rpc.org/" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg">OpenRPC</a>. Il répertorie :</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Les <span class="text-event-fg font-medium">événements</span> que le module peut émettre — par ex. <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.message</code>, <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">eventsub.stream_online</code>. Ce sont les événements que vos <span class="text-trigger-fg">déclencheurs</span> peuvent surveiller.</li>
+		<li>Les <strong class="text-foreground">méthodes</strong> que le module expose — par ex. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.say</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">scene.set_current</code>. Ce sont les fonctions que vos <span class="text-action-fg">actions</span> peuvent appeler.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Le manifeste est fourni par l’auteur du module et renseigné sur la définition de module. Il alimente l’autocomplétion de l’éditeur de scripts et vous permet de voir ce qui est disponible. Tous les noms utilisent la <strong class="text-foreground">notation pointée</strong> — par ex. <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">chat.message</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.say</code>.
+	</p>
+
+	<h2 class="text-xl font-semibold text-module-fg mt-10 mb-4 border-b border-module-bg pb-2">Instance de module</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Une <span class="text-module-fg font-medium">instance de module</span> est une connexion réelle et active. Là où un module est une <em>définition</em>, une instance est un <em>déploiement</em>.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-2"><strong class="text-foreground">Exemple :</strong></p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Définition de module : <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">twitch</code></li>
+		<li>Instances :
+			<ul class="ml-6 space-y-1 mt-1">
+				<li><code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">main-bot</code> — votre bot Twitch principal</li>
+				<li><code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">alerts-bot</code> — un bot secondaire pour les alertes</li>
+			</ul>
+		</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Chaque instance est authentifiée par sa propre <strong class="text-foreground">paire de clés Ed25519</strong>, que le module génère lui-même — Rawtoh n’en conserve jamais que la partie publique. La paire est liée à l’instance une seule fois, en consommant un <strong class="text-foreground">jeton d’enrôlement</strong>. Après cela, il n’y a plus aucun secret à copier, à renouveler ou à laisser fuiter : à chaque connexion, le module prouve qu’il détient la clé privée en signant un défi émis par le serveur.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Jeton d’enrôlement</h3>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Le jeton (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rth_e_…</code>) est la seule chose qu’un humain ait jamais à copier. Il est :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Affiché une seule fois</strong> — à la création de l’instance, ou plus tard via <strong class="text-foreground">Réenrôler</strong></li>
+		<li><strong class="text-foreground">À usage unique</strong> — l’utiliser le consomme ; après un enrôlement raté, il faut un nouveau jeton, pas une nouvelle tentative</li>
+		<li><strong class="text-foreground">De courte durée</strong> — il expire au bout de <strong class="text-foreground">15 minutes</strong></li>
+		<li><strong class="text-foreground">Opaque</strong> — il ne contient ni adresse de hub ni organisation ; le hub auquel le module s’adresse fait partie de la configuration du module</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Tant qu’aucun jeton n’a été consommé, l’instance apparaît comme <strong class="text-foreground">Non enrôlée</strong> et ne peut pas se connecter. Consommer un jeton pour une instance déjà enrôlée <strong class="text-foreground">remplace sa clé</strong> : c’est ainsi que vous récupérez une clé privée perdue ou déplacez un module vers une autre machine, et tout processus encore connecté avec l’ancienne clé est déconnecté. Supprimer l’instance révoque la clé et ferme aussitôt la connexion.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Pourquoi des instances ?</h3>
+	<p class="text-muted-foreground leading-7">
+		Vous pouvez avoir besoin de plusieurs connexions au même service. Par exemple deux bots Twitch, ou plusieurs instances d’OBS sur des machines différentes. Chaque instance fonctionne indépendamment et peut émettre ses propres <span class="text-event-fg">événements</span>.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Comment les modules se connectent</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Les <span class="text-module-fg">modules</span> se connectent à Rawtoh par une connexion <strong class="text-foreground">WebSocket</strong>. Une fois connecté, un module peut :
+	</p>
+	<ol class="list-decimal list-inside space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">S’enregistrer</strong> — signer avec sa clé privée un défi émis par le serveur</li>
+		<li><strong class="text-event-fg">Émettre des événements</strong> — envoyer à Rawtoh des données auxquelles les <span class="text-trigger-fg">déclencheurs</span> peuvent réagir</li>
+		<li><strong class="text-foreground">Recevoir des appels de méthode</strong> — Rawtoh envoie des requêtes au module lorsqu’une <span class="text-action-fg">action</span> appelle l’une de ses méthodes</li>
+	</ol>
+	<p class="text-muted-foreground leading-7">
+		Rawtoh gère automatiquement les abonnements — lorsque vous créez, modifiez ou supprimez des <span class="text-trigger-fg">déclencheurs</span>, les modules connectés restent synchronisés sans aucune intervention manuelle.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Appeler des modules depuis les scripts</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Dans le code de votre <span class="text-action-fg">action</span>, utilisez la fonction <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">module()</code> pour appeler des méthodes sur les modules connectés :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.moduleCalls} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Modes de communication</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-module-bg">
+					<th class="text-left text-module-fg px-3 py-2">Mode</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.request(method, params)</code></td><td class="px-3 py-2">Attend la réponse du module avant de continuer</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">.notify(method, params)</code></td><td class="px-3 py-2">Envoi sans attente de réponse — continue immédiatement</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Configurer un module</h2>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Modules hébergés : Installer avec Rawtoh</h3>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les modules officiels (<a href="/fr/docs/modules/twitch" class="text-foreground underline underline-offset-4 hover:text-module-fg">Twitch</a>, <a href="/fr/docs/modules/obs" class="text-foreground underline underline-offset-4 hover:text-module-fg">OBS</a>, <a href="/fr/docs/modules/discord" class="text-foreground underline underline-offset-4 hover:text-module-fg">Discord</a>, <a href="/fr/docs/modules/cron" class="text-foreground underline underline-offset-4 hover:text-module-fg">Cron</a>, <a href="/fr/docs/modules/board" class="text-foreground underline underline-offset-4 hover:text-module-fg">Tableau</a>) sont des applications web hébergées sur le domaine de Rawtoh. Connectez-vous-y avec votre compte Rawtoh et cliquez sur <strong class="text-foreground">Installer avec Rawtoh</strong> : le module crée l’instance dans votre organisation, enrôle sa paire de clés et se connecte — aucun jeton à copier. Vous devez avoir le rôle <strong class="text-foreground">propriétaire</strong> dans l’organisation. Chaque module accepte aussi un jeton d’enrôlement collé à la main, sous <em>Jeton d’enrôlement (avancé)</em>, si vous préférez créer l’instance vous-même.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Tout autre module : jeton d’enrôlement</h3>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7">
+		<li>Allez dans <strong class="text-foreground">Module → Définitions</strong> et vérifiez que la définition du <span class="text-module-fg">module</span> existe (ou créez-en une)</li>
+		<li>Allez dans <strong class="text-foreground">Module → Instances</strong>, cliquez sur <strong class="text-foreground">Ajouter une instance</strong>, choisissez la définition et donnez un nom à l’instance</li>
+		<li>Copiez le jeton d’enrôlement — il n’est affiché <strong class="text-foreground">qu’une seule fois</strong> et expire au bout de 15 minutes</li>
+		<li>Collez-le dans votre module (pour les modules sans interface, il s’agit en général de la variable <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_ENROLL_TOKEN</code> ou d’une option <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">--enroll</code> au premier lancement). Le module génère sa paire de clés et consomme le jeton</li>
+		<li>L’instance passe de <strong class="text-foreground">Non enrôlée</strong> à « en ligne » dès que le module établit sa connexion WebSocket</li>
+	</ol>
+	<p class="text-muted-foreground leading-7 mt-4">
+		Clé privée perdue, ou réinstallation sur une autre machine ? Choisissez <strong class="text-foreground">Réenrôler</strong> sur l’instance pour obtenir un nouveau jeton. Le module en cours d’exécution continue de fonctionner tant que le nouveau jeton n’a pas été réellement consommé.
+	</p>
+</DocsLayout>

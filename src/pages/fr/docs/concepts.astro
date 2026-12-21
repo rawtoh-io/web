@@ -1,0 +1,185 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const snippets = {
+  shared: [
+    '// /utils/format (shared script)',
+    'export function greet(name) {',
+    '  return `Hello, ${name}!`',
+    '}',
+  ].join('\n'),
+
+  sharedImport: [
+    'import { module } from "rawtoh"',
+    'import { greet } from "/utils/format"',
+    '',
+    'await module("twitch").request("chat.say", {',
+    '  message: greet(event.payload.username)',
+    '})',
+  ].join('\n'),
+
+  trigger: [
+    'import { event } from "rawtoh"',
+    '',
+    '// Only fire for messages starting with "!"',
+    'export default event.payload.message.startsWith("!")',
+  ].join('\n'),
+
+  action: [
+    'import { event, log, module } from "rawtoh"',
+    '',
+    '// Respond to a chat command',
+    'const user = event.payload.username',
+    '',
+    '// Call the Twitch module to send a message',
+    'await module("twitch").request("chat.say", {',
+    '  message: `Hello @${user}, welcome!`',
+    '})',
+    '',
+    '// Log for debugging',
+    'log("Greeted", user)',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Concepts clés" description="Comprenez les briques de base de Rawtoh — événements, déclencheurs, actions et processus.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh repose sur quelques idées simples. Les comprendre vous aidera à construire des automatisations puissantes.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">La boucle d’automatisation</h2>
+	<p class="text-muted-foreground leading-7 mb-4">Dans Rawtoh, chaque automatisation suit le même parcours :</p>
+	<div class="flex flex-wrap items-center gap-2 text-sm mb-4">
+		<span class="inline-flex items-center rounded-md bg-module-bg text-module-fg px-2.5 py-1 font-medium">Module</span>
+		<span class="text-muted-foreground">→ émet →</span>
+		<span class="inline-flex items-center rounded-md bg-event-bg text-event-fg px-2.5 py-1 font-medium">Événement</span>
+		<span class="text-muted-foreground">→ correspond à →</span>
+		<span class="inline-flex items-center rounded-md bg-trigger-bg text-trigger-fg px-2.5 py-1 font-medium">Déclencheur</span>
+		<span class="text-muted-foreground">→ exécute →</span>
+		<span class="inline-flex items-center rounded-md bg-action-bg text-action-fg px-2.5 py-1 font-medium">Action</span>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Il en résulte un <strong class="text-foreground">processus</strong> — une trace complète de ce qui s’est passé, de ce qui a été exécuté et du résultat, réussite ou échec.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Événement</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Un <span class="text-event-fg font-medium">événement</span> est quelque chose qui s’est produit. Il est émis par un <span class="text-module-fg">module</span> et représente une donnée — un message dans le chat Twitch, un changement de morceau sur Spotify, un changement de scène OBS, ou tout ce que votre module personnalisé envoie.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Que contient un événement ?</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Champ</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">name</code></td><td class="px-3 py-2">Le type d’événement, par ex. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.message</code></td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">payload</code></td><td class="px-3 py-2">Des données JSON arbitraires — le contenu de l’événement</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">emitter_group</code></td><td class="px-3 py-2">Le type de module qui l’a émis (par ex. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">twitch</code>)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">emitter_name</code></td><td class="px-3 py-2">L’instance précise qui l’a émis (par ex. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">main-bot</code>)</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Les événements sont conservés et consultables dans le panneau Activité. Vous pouvez mettre des événements en favoris pour éviter qu’ils ne soient supprimés lors du nettoyage.
+	</p>
+
+	<h2 class="text-xl font-semibold text-trigger-fg mt-10 mb-4 border-b border-trigger-bg pb-2">Déclencheur</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Un <span class="text-trigger-fg font-medium">déclencheur</span> est une règle qui surveille des <span class="text-event-fg">événements</span> précis et décide s’il faut exécuter une <span class="text-action-fg">action</span>. Il relie un motif d’événement à un morceau de code.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Quand un déclencheur correspond</h3>
+	<p class="text-muted-foreground leading-7 mb-2">Un <span class="text-trigger-fg">déclencheur</span> se déclenche lorsque toutes ces conditions sont réunies :</p>
+	<ol class="list-decimal list-inside space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Le champ <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">emitter_group</code> de l’<span class="text-event-fg">événement</span> correspond au groupe de modules du déclencheur</li>
+		<li>Le champ <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">name</code> de l’<span class="text-event-fg">événement</span> correspond au nom d’événement du déclencheur</li>
+		<li>La condition TypeScript du <span class="text-trigger-fg">déclencheur</span> s’évalue à une valeur vraie (truthy)</li>
+		<li>La temporisation est écoulée (si elle est configurée)</li>
+		<li>Le <span class="text-trigger-fg">déclencheur</span> et son <span class="text-action-fg">action</span> sont tous deux activés</li>
+	</ol>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Code du déclencheur</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		Le <code class="text-trigger-fg bg-trigger-bg px-1.5 py-0.5 rounded text-sm">program</code> du déclencheur est un module TypeScript qui importe l’événement depuis <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> et utilise <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">export default</code> pour décider si l’action doit s’exécuter :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.trigger} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Temporisation</h3>
+	<p class="text-muted-foreground leading-7 mb-2">Les déclencheurs prennent en charge une <span class="text-trigger-fg font-medium">temporisation</span>, avec deux modes :</p>
+	<ul class="space-y-1 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">Limitation (throttle)</strong> — se déclenche immédiatement, puis ignore les événements pendant la durée définie</li>
+		<li><strong class="text-foreground">Anti-rebond (debounce)</strong> — attend que la durée s’écoule sans nouvel événement avant de se déclencher. Chaque nouvel événement relance le minuteur.</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-action-fg mt-10 mb-4 border-b border-action-bg pb-2">Action</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Une <span class="text-action-fg font-medium">action</span> est le code qui s’exécute lorsqu’un <span class="text-trigger-fg">déclencheur</span> se déclenche. Les actions sont des programmes TypeScript qui peuvent :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Lire le payload de l’<span class="text-event-fg">événement</span> qui les a déclenchées</li>
+		<li>Appeler des méthodes sur les <span class="text-module-fg">modules</span> connectés via <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">module()</code></li>
+		<li>Lire, écrire et mettre à jour de façon atomique des données persistantes via <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code></li>
+		<li>Journaliser des messages avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log()</code></li>
+		<li>Mettre l’exécution en pause avec <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">await sleep(ms)</code></li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Tout cela s’importe depuis le module <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code>.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Exemple de code d’action</h3>
+	<CodeBlock class="mb-4" code={snippets.action} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Organisation</h3>
+	<p class="text-muted-foreground leading-7">
+		Les actions sont organisées par <strong class="text-foreground">chemin</strong>, comme dans un système de fichiers. Par exemple : <code class="text-action-fg bg-action-bg px-1.5 py-0.5 rounded text-sm">/twitch/chat/greet</code> ou <code class="text-action-fg bg-action-bg px-1.5 py-0.5 rounded text-sm">/obs/scene-switch</code>. Vous pouvez ainsi regrouper dans des dossiers les automatisations qui vont ensemble.
+	</p>
+
+	<h2 class="text-xl font-semibold text-shared-fg mt-10 mb-4 border-b border-shared-bg pb-2">Script partagé</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Un <span class="text-shared-fg font-medium">script partagé</span> est un morceau de code réutilisable, que n’importe quel <span class="text-trigger-fg">déclencheur</span> ou n’importe quelle <span class="text-action-fg">action</span> peut importer. Il vous évite de dupliquer la même logique d’une automatisation à l’autre.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les <span class="text-shared-fg">scripts partagés</span> utilisent la syntaxe TypeScript standard <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">export</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">import</code> et sont organisés par chemin, tout comme les <span class="text-action-fg">actions</span>.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Exemple</h3>
+	<CodeBlock class="mb-4" code={snippets.shared} />
+	<p class="text-muted-foreground leading-7 mb-3">
+		Importez-le ensuite dans n’importe quelle <span class="text-action-fg">action</span> ou n’importe quel <span class="text-trigger-fg">déclencheur</span> :
+	</p>
+	<CodeBlock class="mb-4" code={snippets.sharedImport} />
+	<p class="text-muted-foreground leading-7">
+		Les <span class="text-shared-fg">scripts partagés</span> peuvent importer depuis <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> et depuis d’autres <span class="text-shared-fg">scripts partagés</span>. Ils acceptent aussi bien les chemins absolus (<code class="text-shared-fg bg-shared-bg px-1.5 py-0.5 rounded text-sm">/utils/format</code>) que les chemins relatifs (<code class="text-shared-fg bg-shared-bg px-1.5 py-0.5 rounded text-sm">./format</code>). Attention : les <span class="text-shared-fg">scripts partagés</span> importés par des <span class="text-trigger-fg">déclencheurs</span> ne doivent pas utiliser les API réservées aux <span class="text-action-fg">actions</span> (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">sleep</code>).
+	</p>
+
+	<h2 class="text-xl font-semibold text-violet-400 mt-10 mb-4 border-b border-violet-500/20 pb-2">Compagnon</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le <span class="text-violet-400 font-medium">Compagnon</span> est l’assistant IA de la barre latérale. Il crée et modifie <span class="text-trigger-fg">déclencheurs</span>, <span class="text-action-fg">actions</span> et <span class="text-shared-fg">scripts partagés</span> au fil d’une conversation, les déplace et les renomme, les ouvre pour vous et filtre l’Explorateur. C’est une façon de travailler sur les scripts, pas un autre type de script : ce qu’il écrit s’exécute, se journalise et se modifie exactement comme ce que vous écrivez vous-même.
+	</p>
+	<p class="text-muted-foreground leading-7">
+		Chaque modification du code d’un script s’affiche en diff, que vous acceptez ou refusez, et les suppressions attendent votre confirmation. Consultez la page <a href="/fr/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400">Compagnon</a> pour les détails.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Processus</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Un <strong class="text-foreground">processus</strong> est la trace d’une exécution. Chaque fois qu’un <span class="text-event-fg">événement</span> correspond à un <span class="text-trigger-fg">déclencheur</span> et exécute une <span class="text-action-fg">action</span>, un processus est créé pour en suivre le résultat.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-2">Un processus contient :</p>
+	<ul class="space-y-1 text-muted-foreground leading-7">
+		<li>L’<span class="text-event-fg">événement</span> qui l’a déclenché</li>
+		<li>Le <span class="text-trigger-fg">déclencheur</span> qui a correspondu</li>
+		<li>Ses heures de début et de fin</li>
+		<li>S’il a réussi ou échoué (avec le détail de l’erreur)</li>
+		<li><strong class="text-foreground">Les journaux du processus</strong> — la sortie des appels à <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log()</code> dans le code de votre <span class="text-action-fg">action</span></li>
+		<li><strong class="text-foreground">Les journaux d’appels aux modules</strong> — chaque appel RPC que votre <span class="text-action-fg">action</span> a adressé à un <span class="text-module-fg">module</span>, avec ses paramètres et sa durée</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mt-4">
+		Vous pouvez passer en revue tous les processus dans le <strong class="text-foreground">panneau Activité</strong> de l’éditeur de scripts, pour déboguer et surveiller vos automatisations.
+	</p>
+</DocsLayout>

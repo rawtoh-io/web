@@ -1,0 +1,46 @@
+---
+import { getShiki } from '../lib/shiki';
+
+interface Props {
+  code: string;
+  lang?: string;
+  class?: string;
+}
+
+const { code, lang = 'typescript', class: className = '' } = Astro.props;
+
+// Rawtoh keyword colors (matches the Monaco editor in the app)
+const RAWTOH_WORDS: Record<string, string> = {
+  event:   'var(--event-fg)',
+  trigger: 'var(--trigger-fg)',
+  module:  'var(--module-fg)',
+  log:     'var(--action-fg)',
+  sleep:   'var(--action-fg)',
+  exit:    'var(--action-fg)',
+  storage: 'var(--action-fg)',
+};
+
+const highlighter = await getShiki();
+
+let html = highlighter.codeToHtml(code.trim(), {
+  lang,
+  theme: 'github-dark',
+});
+
+// Post-process: color rawtoh keywords (only for TS/JS, not JSON/text)
+if (lang !== 'json' && lang !== 'text') {
+  const kwRe = new RegExp(`\\b(${Object.keys(RAWTOH_WORDS).join('|')})\\b`, 'g');
+  html = html.replace(/>([^<]+)</g, (_match, text: string) => {
+    const replaced = text.replace(kwRe, (word: string) => {
+      const color = RAWTOH_WORDS[word];
+      return color ? `<span style="color:${color}">${word}</span>` : word;
+    });
+    return `>${replaced}<`;
+  });
+}
+---
+
+<div
+  class:list={["overflow-x-auto rounded-lg border border-border [&_pre]:!rounded-lg [&_pre]:!p-4 [&_pre]:!text-sm [&_pre]:!leading-relaxed", className]}
+  set:html={html}
+/>

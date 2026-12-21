@@ -1,0 +1,351 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+---
+
+<DocsLayout title="Create Your Own Module" seoTitle="Build a custom module (TypeScript, Rust)" description="Build a custom module to connect any tool or service to Rawtoh.">
+	<p class="text-muted-foreground leading-7">
+		A <span class="text-module-fg font-medium">module</span> is any program that connects to Rawtoh via WebSocket. It can emit <span class="text-event-fg">events</span> (things that happen) and receive <span class="text-action-fg">action</span> calls (things to do). If you can write a script that opens a WebSocket, you can build a module.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">How a module works</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Your module connects to Rawtoh's WebSocket server and communicates using <strong class="text-foreground">JSON-RPC 2.0</strong>. The flow is simple:
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Connect</strong> — open a WebSocket to the Rawtoh RPC server</li>
+		<li><strong class="text-foreground">Register</strong> — prove you hold the module's private key by signing a server-issued challenge</li>
+		<li><strong class="text-foreground">Subscribe</strong> — the server tells your module which events it should emit</li>
+		<li><strong class="text-foreground">Emit events</strong> — send data to Rawtoh when something happens</li>
+		<li><strong class="text-foreground">Receive calls</strong> — Rawtoh calls your module when an action needs something done</li>
+	</ol>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Use an SDK</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Everything below is already implemented in the official SDKs — enrollment, the challenge/response handshake, reconnection with backoff, and the subscription table behind <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">emit()</code>:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><a href="https://github.com/rawtoh-io/module-sdk-typescript" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg"><code class="bg-secondary px-1.5 py-0.5 rounded text-sm">@rawtoh/module-sdk</code></a> (npm) — <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">enroll</code> + <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">HubConnection</code>, plus a Hono half for user sign-in and self-service install. You register your JSON-RPC methods (and <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code> / <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code>) in <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">onOpen</code>. The Twitch, OBS and Board modules run on it.</li>
+		<li><a href="https://github.com/rawtoh-io/module-sdk-rust" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg"><code class="bg-secondary px-1.5 py-0.5 rounded text-sm">rawtoh-module-sdk</code></a> (crate) — the headless counterpart for CLIs and daemons. It also serves <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code>, <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code> and <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code> for you; your <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">Handler</code> only sees the module methods.</li>
+	</ul>
+	<CodeBlock class="mb-4" lang="rust" code={`use rawtoh_module_sdk::{enroll, Handler, HubConnection, HubOptions, Identity, MethodFuture};
+use serde_json::{json, Value};
+
+struct Lights;
+impl Handler for Lights {
+    fn call(&self, method: &str, params: Value) -> MethodFuture {
+        let method = method.to_owned();
+        Box::pin(async move {
+            match method.as_str() {
+                "lights.set_color" => Ok(json!({ "status": "ok" })),
+                _ => Err(rawtoh_module_sdk::RpcError::method_not_found(&method)),
+            }
+        })
+    }
+    fn subscribe(&self, event: &str) -> MethodFuture<bool> {
+        let known = event == "sensor.temperature";
+        Box::pin(async move { known })
+    }
+}
+
+// First run: redeem the one-shot token, persist \`identity\` (mode 600).
+let enrolled = enroll("https://app.rawtoh.io", "rth_e_...").await?;
+let identity: Identity = enrolled.identity;
+
+let hub = HubConnection::new(
+    HubOptions { url: "wss://rpc.rawtoh.io".into(), identity, label: None },
+    Lights,
+);
+hub.start().await?;  // challenge/response, then reconnects on its own
+hub.emit("sensor.temperature", json!({ "celsius": 21.5 }), None);`} />
+	<p class="text-muted-foreground leading-7">
+		The rest of this page is the wire protocol the SDKs implement — read it to understand what happens, or to write a module in another language.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Step 1: Enroll your module</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Modules authenticate with an Ed25519 key pair they generate themselves — never a secret they're handed. Before your module can connect, bind its public key to an instance:
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>Go to <strong class="text-foreground">Module → Definitions</strong> and create a new definition (or use an existing one)</li>
+		<li>Go to <strong class="text-foreground">Module → Instances</strong> and add an instance for it</li>
+		<li>Copy the <strong class="text-foreground">enrollment token</strong> (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rth_e_…</code>) — it's shown <strong class="text-foreground">only once</strong>, works <strong class="text-foreground">once</strong>, and expires after <strong class="text-foreground">15 minutes</strong>. Headless modules conventionally read it from <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_ENROLL_TOKEN</code> on first run</li>
+		<li>In your module, generate an Ed25519 key pair and redeem the token</li>
+	</ol>
+	<CodeBlock class="mb-4" lang="json" code={`// → POST <hub>/api/module-enroll  (no authentication — the token is the credential)
+{
+  "token": "rth_e_kR3vQ8mT...",
+  "public_key": "<raw Ed25519 public key, 32 bytes, base64url>"
+}
+
+// ← 200
+{
+  "instance_id": "0f3c...",
+  "instance_name": "production",
+  "organization_id": "org_...",
+  "module_id": "mod_...",
+  "module_slug": "my-module"
+}
+
+// ← 401 unknown token · 410 already used or expired · 400 bad public key`} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		Persist <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">instance_id</code> and the private key, then forget the token — it is spent. The token carries no hub address: your module is configured with the hub's API and WebSocket URLs separately (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_API_URL</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_WS_URL</code> in the SDKs).
+	</p>
+	<p class="text-muted-foreground leading-7">
+		The private key never leaves your module, and there is no way to recover it if lost. Redeeming a new token (<strong class="text-foreground">Re-enroll</strong> on the instance) replaces the stored public key — the old one is disconnected with close code <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">4001</code> and can't reconnect.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Step 2: Connect and register</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Open a WebSocket connection to the Rawtoh RPC server. Within <strong class="text-foreground">5 seconds</strong>, complete a two-step challenge/response: ask for a nonce, then sign it with your private key.
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// → Send to server
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "session.challenge",
+  "params": { "instance_id": "0f3c..." }
+}
+
+// ← Server responds
+{ "jsonrpc": "2.0", "id": 1, "result": { "nonce": "kR3v...", "expires_in": 60 } }
+
+// → Sign "rawtoh-module-register:v1\\n<instance_id>\\n<nonce>" with your Ed25519
+//   private key, base64url-encode it, and send:
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "session.register",
+  "params": { "instance_id": "0f3c...", "signature": "<base64url signature>" }
+}
+
+// ← Server responds
+{ "jsonrpc": "2.0", "id": 2, "result": true }`} />
+	<p class="text-muted-foreground leading-7">
+		If the signature is invalid, the server returns an error and closes the connection. If you don't complete registration within 5 seconds, the connection is also closed. A nonce is good for one attempt only — a failed register needs a fresh <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">session.challenge</code>.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Step 3: Handle subscribe calls</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Right after registration, the server tells your module which events it needs. For each event, it sends a request like this:
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// ← Server asks your module to subscribe to an event
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "event.subscribe",
+  "params": ["chat.message"]
+}
+
+// → Your module responds with a subscription ID (any unique string)
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": "sub_abc123"
+}`} />
+	<p class="text-muted-foreground leading-7 mb-2">Rules:</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Return a <strong class="text-foreground">unique string</strong> as the subscription ID — you'll use it later to emit events</li>
+		<li>Return <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">null</code> if you don't recognize the event name — <strong class="text-foreground">never</strong> return an error</li>
+		<li>The server may also call <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code> when an event is no longer needed</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Step 4: Emit events</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		When something happens (a chat message, a button click, a sensor reading — anything), send a <strong class="text-foreground">notification</strong> to the server. Notifications have no <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">id</code> field — they're fire-and-forget.
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// → Send to server (notification — no "id" field)
+{
+  "jsonrpc": "2.0",
+  "method": "event.subscription",
+  "params": {
+    "subscription": "sub_abc123",
+    "result": {
+      "user": "alice",
+      "message": "hello world"
+    }
+  }
+}`} />
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">subscription</code> — the ID you generated during <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">result</code> — the event payload. Any JSON. This becomes <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event.payload</code> in triggers and actions.</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">emitted_by</code> — optional: the Rawtoh user id behind the event (a board click, a dashboard action), shown in the Activity panel. Omit it for events coming from the outside world — chat messages, scene changes, timers.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Events are paced per <strong class="text-foreground">organization</strong> (1,000 per second by default, shared by all its modules). Over the cap, the hub simply holds the event until the next second — nothing is refused or dropped.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Step 5: Expose methods (optional)</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		If you want <span class="text-action-fg">actions</span> to be able to call your module (e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module("my-tool").request("do.something", params)</code>), your module needs to handle incoming JSON-RPC requests:
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// ← Server sends a request to your module
+{
+  "jsonrpc": "2.0",
+  "id": 42,
+  "method": "lights.set_color",
+  "params": { "color": "#ff0000" }
+}
+
+// → Your module responds
+{
+  "jsonrpc": "2.0",
+  "id": 42,
+  "result": { "status": "ok" }
+}`} />
+	<p class="text-muted-foreground leading-7">
+		You define the method names and params — it's your API. Users will be able to call them from action scripts.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Required methods</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Your module <strong class="text-foreground">must</strong> handle these 3 methods from the server:
+	</p>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Method</th>
+					<th class="text-left text-foreground px-3 py-2">What you return</th>
+					<th class="text-left text-foreground px-3 py-2">Purpose</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code></td><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"pong"</code></td><td class="px-3 py-2">Heartbeat check</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code></td><td class="px-3 py-2">subscription ID or <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">null</code></td><td class="px-3 py-2">Start emitting an event</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code></td><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">true</code></td><td class="px-3 py-2">Stop emitting an event</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">The manifest</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		To make your module's events and methods appear in Rawtoh's script editor (autocomplete, documentation), you can provide a <strong class="text-foreground">manifest</strong> — an <a href="https://spec.open-rpc.org/" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg">OpenRPC 1.3.2</a> document describing what your module can do. Set it on the module definition in <strong class="text-foreground">Module → Definitions</strong>.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		OpenRPC is to JSON-RPC what OpenAPI is to REST, so the <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">methods</code> half is standard and works with off-the-shelf OpenRPC tooling. The events your module emits go under <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">x-events</code> — explained just below.
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`{
+  "openrpc": "1.3.2",
+  "info": { "title": "My Module", "version": "1.0.0" },
+  "methods": [
+    {
+      "name": "lights.set_color",
+      "summary": "Set the light color",
+      "params": [
+        {
+          "name": "color",
+          "summary": "CSS color value",
+          "required": true,
+          "schema": { "type": "string" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": { "status": { "type": "string" } }
+        }
+      },
+      "paramStructure": "by-name"
+    }
+  ],
+  "x-events": [
+    {
+      "name": "sensor.temperature",
+      "summary": "Temperature reading from sensor",
+      "payload": {
+        "type": "object",
+        "properties": { "celsius": { "type": "number" } }
+      }
+    }
+  ]
+}`} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		Three things to get right:
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">A result is a Content Descriptor</strong> — <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">{'{ "name": …, "schema": … }'}</code>, not a bare schema. That's the spec.</li>
+		<li><strong class="text-foreground">Params are passed by name.</strong> Rawtoh always calls your module with a params object, never positionally.</li>
+		<li><strong class="text-foreground">Every method and event needs a <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">summary</code>.</strong> It's what users read in the module browser, and what the AI assistant reads when it writes automations against your module — the one part no generator can produce for you.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-4">
+		How you produce the document is entirely up to you: generate it from your types, from your schemas, or write it by hand. Only the document is the contract.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		One caveat on schemas: Rawtoh turns them into TypeScript declarations for the script editor, and understands <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">type</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">properties</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">required</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">items</code> and <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">enum</code>. Anything else — <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">$ref</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">oneOf</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">allOf</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">format</code> — is accepted, but shows up as <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">unknown</code> in the editor. <strong class="text-foreground">Inline your types</strong> instead of referencing <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">components/schemas</code>, and your users get real autocomplete.
+	</p>
+	<p class="text-muted-foreground leading-7">
+		The manifest is optional — your module will work without it. But it makes the experience much better for anyone writing automations.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-8 mb-3">Why events live under <code class="bg-secondary px-1.5 py-0.5 rounded">x-events</code></h3>
+	<p class="text-muted-foreground leading-7 mb-4">
+		OpenRPC only describes <strong class="text-foreground">request/response</strong>: someone calls a method, the method returns a result. That covers everything Rawtoh calls <em>on</em> your module, but not the other direction — your module pushing something <em>to</em> Rawtoh on its own initiative, which is what an event is. The spec has no object for that, so there is nothing standard to fill in.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Rather than bend methods into a shape they don't fit, events go in a <strong class="text-foreground">specification extension</strong>. OpenRPC explicitly reserves any field starting with <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">x-</code> for exactly this: a compliant tool ignores what it doesn't recognise. So your document stays a <em>valid</em> OpenRPC document — you can still run it through an OpenRPC validator, generator or playground — and Rawtoh reads the extra part it knows about.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Because it's our extension and not the spec, we keep it plain: <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">payload</code> is a bare JSON Schema, with none of the Content Descriptor wrapping that <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">result</code> requires.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		<strong class="text-foreground">What you declare is a promise you have to keep.</strong> An <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">x-events</code> entry is the declaration of the protocol you already implemented in Steps 3 and 4:
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">name</code> is the exact string Rawtoh will pass to your <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code>. Declare an event and your module must recognise it there — otherwise you return <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">null</code>, the subscription never happens, and the user's trigger silently never fires. Conversely, an event you emit but never declare is one nobody can subscribe to.</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">payload</code> describes the <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">result</code> object of your <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscription</code> notification — that object only, not the JSON-RPC envelope around it.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-4">
+		That payload is what users receive as <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event.payload</code> in their scripts, and your schema is the only reason they get autocomplete on it:
+	</p>
+	<CodeBlock lang="typescript" code={`// In an action script, typed from your x-events payload schema
+log(\`It is \${event.payload.celsius}°C\`);`} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Reconnection</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Your module should reconnect automatically when the connection drops. But <strong class="text-foreground">check the close code first</strong>:
+	</p>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Close code</th>
+					<th class="text-left text-foreground px-3 py-2">What to do</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">4000</code></td><td class="px-3 py-2"><strong class="text-foreground">Don't reconnect.</strong> The user disconnected the module on purpose.</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">4001</code></td><td class="px-3 py-2"><strong class="text-foreground">Don't reconnect.</strong> The instance was re-enrolled with a new key — the current private key is invalid.</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">Anything else</td><td class="px-3 py-2">Reconnect with exponential backoff: 1s → 2s → 4s → 8s → … up to 64s. Reset on successful registration.</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		After reconnecting, the server starts a fresh subscribe phase. Discard any old subscription IDs.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Naming convention</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		All event and method names use <strong class="text-foreground">dot notation</strong>:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Events: <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">sensor.temperature</code>, <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">door.opened</code>, <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">game.score_changed</code></li>
+		<li>Methods: <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">lights.set_color</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">display.show_text</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">motor.move</code></li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Summary</h2>
+	<p class="text-muted-foreground leading-7 mb-2">To build a module, your program needs to:</p>
+	<ol class="list-decimal list-inside space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Redeem an enrollment token once at <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">POST /api/module-enroll</code> and keep its private key</li>
+		<li>Open a WebSocket to the Rawtoh RPC server</li>
+		<li>Complete <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">session.challenge</code> + <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">session.register</code> within 5 seconds</li>
+		<li>Handle <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code>, and <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code></li>
+		<li>Emit events via <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscription</code> notifications</li>
+		<li>Optionally handle custom method calls from actions</li>
+		<li>Reconnect on disconnect (respecting close codes)</li>
+	</ol>
+	<p class="text-muted-foreground leading-7">
+		That's it. Your module can be written in any language — JavaScript, Python, Rust, Go — anything that supports WebSocket, JSON and Ed25519. In TypeScript or Rust, the SDKs above do all of it for you.
+	</p>
+</DocsLayout>

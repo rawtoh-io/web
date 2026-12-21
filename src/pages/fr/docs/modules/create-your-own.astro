@@ -1,0 +1,351 @@
+---
+import DocsLayout from '../../../../layouts/DocsLayout.astro';
+import CodeBlock from '../../../../components/CodeBlock.astro';
+---
+
+<DocsLayout title="Créer le vôtre" seoTitle="Créer un module (TypeScript, Rust)" description="Créez un module sur mesure pour connecter n’importe quel outil ou service à Rawtoh.">
+	<p class="text-muted-foreground leading-7">
+		Un <span class="text-module-fg font-medium">module</span> est un programme, quel qu’il soit, qui se connecte à Rawtoh via WebSocket. Il peut émettre des <span class="text-event-fg">événements</span> (ce qui se passe) et recevoir des appels d’<span class="text-action-fg">action</span> (ce qu’il faut faire). Si vous savez écrire un script qui ouvre un WebSocket, vous savez créer un module.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Fonctionnement d’un module</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Votre module se connecte au serveur WebSocket de Rawtoh et communique en <strong class="text-foreground">JSON-RPC 2.0</strong>. Le déroulement est simple :
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Connexion</strong> — ouvrez un WebSocket vers le serveur RPC de Rawtoh</li>
+		<li><strong class="text-foreground">Enregistrement</strong> — prouvez que vous détenez la clé privée du module en signant un challenge émis par le serveur</li>
+		<li><strong class="text-foreground">Abonnement</strong> — le serveur indique à votre module quels événements il doit émettre</li>
+		<li><strong class="text-foreground">Émission d’événements</strong> — envoyez des données à Rawtoh dès qu’il se passe quelque chose</li>
+		<li><strong class="text-foreground">Réception d’appels</strong> — Rawtoh appelle votre module lorsqu’une action a besoin qu’il fasse quelque chose</li>
+	</ol>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Utiliser un SDK</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		Tout ce qui suit est déjà implémenté dans les SDK officiels — l’enrôlement, l’échange challenge/réponse, la reconnexion avec backoff et la table d’abonnements derrière <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">emit()</code> :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><a href="https://github.com/rawtoh-io/module-sdk-typescript" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg"><code class="bg-secondary px-1.5 py-0.5 rounded text-sm">@rawtoh/module-sdk</code></a> (npm) — <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">enroll</code> + <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">HubConnection</code>, plus une partie Hono pour la connexion des utilisateurs et l’installation en libre-service. Vous enregistrez vos méthodes JSON-RPC (ainsi que <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code> / <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code>) dans <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">onOpen</code>. Les modules Twitch, OBS et Tableau reposent dessus.</li>
+		<li><a href="https://github.com/rawtoh-io/module-sdk-rust" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg"><code class="bg-secondary px-1.5 py-0.5 rounded text-sm">rawtoh-module-sdk</code></a> (crate) — son pendant sans interface, pour les CLI et les démons. Il répond aussi à <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code>, <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code> et <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code> à votre place ; votre <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">Handler</code> ne voit que les méthodes du module.</li>
+	</ul>
+	<CodeBlock class="mb-4" lang="rust" code={`use rawtoh_module_sdk::{enroll, Handler, HubConnection, HubOptions, Identity, MethodFuture};
+use serde_json::{json, Value};
+
+struct Lights;
+impl Handler for Lights {
+    fn call(&self, method: &str, params: Value) -> MethodFuture {
+        let method = method.to_owned();
+        Box::pin(async move {
+            match method.as_str() {
+                "lights.set_color" => Ok(json!({ "status": "ok" })),
+                _ => Err(rawtoh_module_sdk::RpcError::method_not_found(&method)),
+            }
+        })
+    }
+    fn subscribe(&self, event: &str) -> MethodFuture<bool> {
+        let known = event == "sensor.temperature";
+        Box::pin(async move { known })
+    }
+}
+
+// First run: redeem the one-shot token, persist \`identity\` (mode 600).
+let enrolled = enroll("https://app.rawtoh.io", "rth_e_...").await?;
+let identity: Identity = enrolled.identity;
+
+let hub = HubConnection::new(
+    HubOptions { url: "wss://rpc.rawtoh.io".into(), identity, label: None },
+    Lights,
+);
+hub.start().await?;  // challenge/response, then reconnects on its own
+hub.emit("sensor.temperature", json!({ "celsius": 21.5 }), None);`} />
+	<p class="text-muted-foreground leading-7">
+		Le reste de cette page décrit le protocole qu’implémentent les SDK — lisez-le pour comprendre ce qui se passe, ou pour écrire un module dans un autre langage.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Étape 1 : enrôler votre module</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Les modules s’authentifient avec une paire de clés Ed25519 qu’ils génèrent eux-mêmes — jamais avec un secret qu’on leur remet. Avant que votre module puisse se connecter, associez sa clé publique à une instance :
+	</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7 mb-4">
+		<li>Allez dans <strong class="text-foreground">Module → Définitions</strong> et créez une nouvelle définition (ou utilisez-en une existante)</li>
+		<li>Allez dans <strong class="text-foreground">Module → Instances</strong> et ajoutez-lui une instance</li>
+		<li>Copiez le <strong class="text-foreground">jeton d’enrôlement</strong> (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rth_e_…</code>) — il n’est affiché <strong class="text-foreground">qu’une seule fois</strong>, ne fonctionne <strong class="text-foreground">qu’une seule fois</strong> et expire au bout de <strong class="text-foreground">15 minutes</strong>. Par convention, les modules sans interface le lisent dans <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_ENROLL_TOKEN</code> au premier lancement</li>
+		<li>Dans votre module, générez une paire de clés Ed25519 et utilisez le jeton</li>
+	</ol>
+	<CodeBlock class="mb-4" lang="json" code={`// → POST <hub>/api/module-enroll  (no authentication — the token is the credential)
+{
+  "token": "rth_e_kR3vQ8mT...",
+  "public_key": "<raw Ed25519 public key, 32 bytes, base64url>"
+}
+
+// ← 200
+{
+  "instance_id": "0f3c...",
+  "instance_name": "production",
+  "organization_id": "org_...",
+  "module_id": "mod_...",
+  "module_slug": "my-module"
+}
+
+// ← 401 unknown token · 410 already used or expired · 400 bad public key`} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		Conservez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">instance_id</code> et la clé privée, puis oubliez le jeton — il est consommé. Le jeton ne contient aucune adresse de hub : les URL de l’API et du WebSocket du hub se configurent séparément dans votre module (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_API_URL</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">RAWTOH_WS_URL</code> dans les SDK).
+	</p>
+	<p class="text-muted-foreground leading-7">
+		La clé privée ne quitte jamais votre module, et il est impossible de la récupérer si elle est perdue. Utiliser un nouveau jeton (<strong class="text-foreground">Réenrôler</strong> sur l’instance) remplace la clé publique enregistrée — l’ancien module est déconnecté avec le code de fermeture <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">4001</code> et ne peut plus se reconnecter.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Étape 2 : se connecter et s’enregistrer</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Ouvrez une connexion WebSocket vers le serveur RPC de Rawtoh. Vous avez <strong class="text-foreground">5 secondes</strong> pour mener à bien un échange challenge/réponse en deux temps : demandez un nonce, puis signez-le avec votre clé privée.
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// → Send to server
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "session.challenge",
+  "params": { "instance_id": "0f3c..." }
+}
+
+// ← Server responds
+{ "jsonrpc": "2.0", "id": 1, "result": { "nonce": "kR3v...", "expires_in": 60 } }
+
+// → Sign "rawtoh-module-register:v1\\n<instance_id>\\n<nonce>" with your Ed25519
+//   private key, base64url-encode it, and send:
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "session.register",
+  "params": { "instance_id": "0f3c...", "signature": "<base64url signature>" }
+}
+
+// ← Server responds
+{ "jsonrpc": "2.0", "id": 2, "result": true }`} />
+	<p class="text-muted-foreground leading-7">
+		Si la signature est invalide, le serveur renvoie une erreur et ferme la connexion. Si l’enregistrement n’est pas terminé dans les 5 secondes, la connexion est fermée elle aussi. Un nonce ne vaut que pour une seule tentative — après un enregistrement raté, il faut un nouveau <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">session.challenge</code>.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Étape 3 : gérer les demandes d’abonnement</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Juste après l’enregistrement, le serveur indique à votre module de quels événements il a besoin. Pour chaque événement, il envoie une requête de ce type :
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// ← Server asks your module to subscribe to an event
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "event.subscribe",
+  "params": ["chat.message"]
+}
+
+// → Your module responds with a subscription ID (any unique string)
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": "sub_abc123"
+}`} />
+	<p class="text-muted-foreground leading-7 mb-2">Règles :</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Renvoyez une <strong class="text-foreground">chaîne unique</strong> comme identifiant d’abonnement — vous vous en servirez ensuite pour émettre des événements</li>
+		<li>Renvoyez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">null</code> si vous ne reconnaissez pas le nom de l’événement — ne renvoyez <strong class="text-foreground">jamais</strong> d’erreur</li>
+		<li>Le serveur peut aussi appeler <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code> lorsqu’un événement n’est plus nécessaire</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Étape 4 : émettre des événements</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Lorsqu’il se passe quelque chose (un message dans le chat, un clic sur un bouton, un relevé de capteur — n’importe quoi), envoyez une <strong class="text-foreground">notification</strong> au serveur. Les notifications n’ont pas de champ <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">id</code> — elles sont envoyées sans attendre de réponse.
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// → Send to server (notification — no "id" field)
+{
+  "jsonrpc": "2.0",
+  "method": "event.subscription",
+  "params": {
+    "subscription": "sub_abc123",
+    "result": {
+      "user": "alice",
+      "message": "hello world"
+    }
+  }
+}`} />
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">subscription</code> — l’identifiant que vous avez généré lors de <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code></li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">result</code> — le payload de l’événement. N’importe quel JSON. Il devient <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event.payload</code> dans les déclencheurs et les actions.</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">emitted_by</code> — facultatif : l’identifiant de l’utilisateur Rawtoh à l’origine de l’événement (un clic sur un tableau, une action dans le tableau de bord), affiché dans le panneau Activité. Omettez-le pour les événements venus du monde extérieur — messages de chat, changements de scène, minuteurs.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Le débit des événements est régulé par <strong class="text-foreground">organisation</strong> (1 000 par seconde par défaut, partagés entre tous ses modules). Au-delà de ce plafond, le hub retient simplement l’événement jusqu’à la seconde suivante — rien n’est refusé ni perdu.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Étape 5 : exposer des méthodes (facultatif)</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Si vous voulez que les <span class="text-action-fg">actions</span> puissent appeler votre module (par exemple <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module("my-tool").request("do.something", params)</code>), votre module doit traiter les requêtes JSON-RPC entrantes :
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`// ← Server sends a request to your module
+{
+  "jsonrpc": "2.0",
+  "id": 42,
+  "method": "lights.set_color",
+  "params": { "color": "#ff0000" }
+}
+
+// → Your module responds
+{
+  "jsonrpc": "2.0",
+  "id": 42,
+  "result": { "status": "ok" }
+}`} />
+	<p class="text-muted-foreground leading-7">
+		C’est vous qui définissez les noms des méthodes et leurs paramètres — c’est votre API. Les utilisateurs pourront les appeler depuis leurs scripts d’action.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Méthodes obligatoires</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Votre module <strong class="text-foreground">doit</strong> traiter ces 3 méthodes appelées par le serveur :
+	</p>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Méthode</th>
+					<th class="text-left text-foreground px-3 py-2">Ce que vous renvoyez</th>
+					<th class="text-left text-foreground px-3 py-2">Rôle</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code></td><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"pong"</code></td><td class="px-3 py-2">Vérification de présence (heartbeat)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code></td><td class="px-3 py-2">identifiant d’abonnement ou <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">null</code></td><td class="px-3 py-2">Commencer à émettre un événement</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code></td><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">true</code></td><td class="px-3 py-2">Cesser d’émettre un événement</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Le manifeste</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Pour que les événements et les méthodes de votre module apparaissent dans l’éditeur de scripts de Rawtoh (autocomplétion, documentation), vous pouvez fournir un <strong class="text-foreground">manifeste</strong> — un document <a href="https://spec.open-rpc.org/" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4 hover:text-module-fg">OpenRPC 1.3.2</a> décrivant ce que votre module sait faire. Renseignez-le sur la définition de module, dans <strong class="text-foreground">Module → Définitions</strong>.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		OpenRPC est à JSON-RPC ce qu’OpenAPI est à REST : la partie <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">methods</code> est donc standard et fonctionne avec les outils OpenRPC existants. Les événements qu’émet votre module vont sous <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">x-events</code> — voir l’explication juste en dessous.
+	</p>
+	<CodeBlock class="mb-4" lang="json" code={`{
+  "openrpc": "1.3.2",
+  "info": { "title": "My Module", "version": "1.0.0" },
+  "methods": [
+    {
+      "name": "lights.set_color",
+      "summary": "Set the light color",
+      "params": [
+        {
+          "name": "color",
+          "summary": "CSS color value",
+          "required": true,
+          "schema": { "type": "string" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": { "status": { "type": "string" } }
+        }
+      },
+      "paramStructure": "by-name"
+    }
+  ],
+  "x-events": [
+    {
+      "name": "sensor.temperature",
+      "summary": "Temperature reading from sensor",
+      "payload": {
+        "type": "object",
+        "properties": { "celsius": { "type": "number" } }
+      }
+    }
+  ]
+}`} />
+	<p class="text-muted-foreground leading-7 mb-4">
+		Trois points à respecter :
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Un résultat est un Content Descriptor</strong> — <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">{'{ "name": …, "schema": … }'}</code>, et non un schéma nu. C’est ce que prévoit la spécification.</li>
+		<li><strong class="text-foreground">Les paramètres sont passés par nom.</strong> Rawtoh appelle toujours votre module avec un objet de paramètres, jamais par position.</li>
+		<li><strong class="text-foreground">Chaque méthode et chaque événement a besoin d’un <code class="bg-secondary px-1.5 py-0.5 rounded text-sm">summary</code>.</strong> C’est ce que lisent les utilisateurs dans le navigateur de modules, et ce que lit l’assistant IA lorsqu’il écrit des automatisations pour votre module — la seule partie qu’aucun générateur ne peut produire à votre place.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-4">
+		La façon de produire ce document ne regarde que vous : générez-le à partir de vos types, de vos schémas, ou écrivez-le à la main. Seul le document fait office de contrat.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Une réserve concernant les schémas : Rawtoh les convertit en déclarations TypeScript pour l’éditeur de scripts, et comprend <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">type</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">properties</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">required</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">items</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">enum</code>. Tout le reste — <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">$ref</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">oneOf</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">allOf</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">format</code> — est accepté, mais apparaît comme <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">unknown</code> dans l’éditeur. <strong class="text-foreground">Déclarez vos types en ligne</strong> plutôt que de référencer <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">components/schemas</code>, et vos utilisateurs bénéficieront d’une véritable autocomplétion.
+	</p>
+	<p class="text-muted-foreground leading-7">
+		Le manifeste est facultatif — votre module fonctionnera sans lui. Mais il améliore nettement l’expérience de quiconque écrit des automatisations.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-8 mb-3">Pourquoi les événements se trouvent sous <code class="bg-secondary px-1.5 py-0.5 rounded">x-events</code></h3>
+	<p class="text-muted-foreground leading-7 mb-4">
+		OpenRPC ne décrit que le modèle <strong class="text-foreground">requête/réponse</strong> : quelqu’un appelle une méthode, la méthode renvoie un résultat. Cela couvre tout ce que Rawtoh appelle <em>sur</em> votre module, mais pas l’autre sens — votre module qui envoie quelque chose <em>à</em> Rawtoh de sa propre initiative, ce qui est précisément un événement. La spécification n’a pas d’objet pour cela : il n’y a donc rien de standard à remplir.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Plutôt que de tordre les méthodes pour leur donner une forme qui ne leur convient pas, les événements sont placés dans une <strong class="text-foreground">extension de spécification</strong>. OpenRPC réserve explicitement tout champ commençant par <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">x-</code> à cet usage précis : un outil conforme ignore ce qu’il ne reconnaît pas. Votre document reste donc un document OpenRPC <em>valide</em> — vous pouvez toujours le passer dans un validateur, un générateur ou un playground OpenRPC — et Rawtoh lit la partie supplémentaire qu’il connaît.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Comme il s’agit de notre extension et non de la spécification, nous la gardons simple : <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">payload</code> est un JSON Schema nu, sans l’enveloppe Content Descriptor qu’exige <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">result</code>.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		<strong class="text-foreground">Ce que vous déclarez est une promesse que vous devez tenir.</strong> Une entrée <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">x-events</code> est la déclaration du protocole que vous avez déjà implémenté aux étapes 3 et 4 :
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">name</code> est la chaîne exacte que Rawtoh passera à votre <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code>. Si vous déclarez un événement, votre module doit le reconnaître à cet endroit — sinon vous renvoyez <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">null</code>, l’abonnement n’a jamais lieu et le déclencheur de l’utilisateur ne s’exécute jamais, sans le moindre message. À l’inverse, personne ne peut s’abonner à un événement que vous émettez sans jamais le déclarer.</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">payload</code> décrit l’objet <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">result</code> de votre notification <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscription</code> — cet objet uniquement, pas l’enveloppe JSON-RPC qui l’entoure.</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Ce payload est ce que les utilisateurs reçoivent sous la forme <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">event.payload</code> dans leurs scripts, et c’est uniquement grâce à votre schéma qu’ils disposent de l’autocomplétion dessus :
+	</p>
+	<CodeBlock lang="typescript" code={`// In an action script, typed from your x-events payload schema
+log(\`It is \${event.payload.celsius}°C\`);`} />
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Reconnexion</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Votre module doit se reconnecter automatiquement lorsque la connexion est interrompue. Mais <strong class="text-foreground">vérifiez d’abord le code de fermeture</strong> :
+	</p>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Code de fermeture</th>
+					<th class="text-left text-foreground px-3 py-2">Que faire</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">4000</code></td><td class="px-3 py-2"><strong class="text-foreground">Ne vous reconnectez pas.</strong> L’utilisateur a déconnecté le module volontairement.</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">4001</code></td><td class="px-3 py-2"><strong class="text-foreground">Ne vous reconnectez pas.</strong> L’instance a été réenrôlée avec une nouvelle clé — la clé privée actuelle n’est plus valide.</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2">Tout autre code</td><td class="px-3 py-2">Reconnectez-vous avec un backoff exponentiel : 1 s → 2 s → 4 s → 8 s → … jusqu’à 64 s. Réinitialisez-le après un enregistrement réussi.</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Après la reconnexion, le serveur lance une nouvelle phase d’abonnement. Abandonnez tous les anciens identifiants d’abonnement.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Convention de nommage</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Tous les noms d’événements et de méthodes utilisent la <strong class="text-foreground">notation pointée</strong> :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Événements : <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">sensor.temperature</code>, <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">door.opened</code>, <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">game.score_changed</code></li>
+		<li>Méthodes : <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">lights.set_color</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">display.show_text</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">motor.move</code></li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">En résumé</h2>
+	<p class="text-muted-foreground leading-7 mb-2">Pour créer un module, votre programme doit :</p>
+	<ol class="list-decimal list-inside space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Utiliser une seule fois un jeton d’enrôlement sur <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">POST /api/module-enroll</code> et conserver sa clé privée</li>
+		<li>Ouvrir un WebSocket vers le serveur RPC de Rawtoh</li>
+		<li>Effectuer <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">session.challenge</code> + <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">session.register</code> en moins de 5 secondes</li>
+		<li>Traiter <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">ping</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscribe</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.unsubscribe</code></li>
+		<li>Émettre des événements via des notifications <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.subscription</code></li>
+		<li>Éventuellement, traiter les appels de méthodes personnalisées provenant des actions</li>
+		<li>Se reconnecter en cas de déconnexion (en respectant les codes de fermeture)</li>
+	</ol>
+	<p class="text-muted-foreground leading-7">
+		C’est tout. Votre module peut être écrit dans n’importe quel langage — JavaScript, Python, Rust, Go — tout ce qui prend en charge WebSocket, JSON et Ed25519. En TypeScript ou en Rust, les SDK présentés plus haut font tout cela pour vous.
+	</p>
+</DocsLayout>

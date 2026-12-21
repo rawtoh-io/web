@@ -1,0 +1,95 @@
+---
+import DocsLayout from '../../../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Module Tableau" seoTitle="Tableau : un stream deck dans le navigateur" description="Un panneau de contrôle personnalisable pour votre stream — à partager avec votre équipe.">
+	<p class="text-muted-foreground leading-7">
+		Le module <span class="text-module-fg font-medium">Tableau</span> est un panneau de contrôle interactif qui fonctionne dans le navigateur. Concevez une grille de boutons sur mesure, partagez un lien avec vos modérateurs et laissez-les piloter votre stream depuis n’importe où — aucune application à installer, un navigateur suffit.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Qu’est-ce que le Tableau ?</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Voyez-le comme un <strong class="text-foreground">stream deck dans le navigateur</strong>. Vous concevez une grille composée de boutons, de bascules et d’éléments de texte. Quand quelqu’un clique sur un bouton, Rawtoh reçoit l’événement et peut déclencher n’importe quelle automatisation que vous avez mise en place.
+	</p>
+	<ul class="space-y-2 text-muted-foreground leading-7 mb-4">
+		<li><strong class="text-foreground">Disposition sur mesure</strong> — composez votre grille par glisser-déposer. Définissez les couleurs, les images, les libellés et les tailles.</li>
+		<li><strong class="text-foreground">Plusieurs tableaux</strong> — créez des tableaux différents selon les situations (contrôles du stream, alertes, giveaways).</li>
+		<li><strong class="text-foreground">Partageable</strong> — vos modérateurs ouvrent un lien et c’est parti. Aucune installation : ils se connectent avec leur compte Rawtoh, et tout membre de votre organisation (même un <em>lecteur</em>) peut utiliser le tableau.</li>
+		<li><strong class="text-foreground">Tous les appareils</strong> — fonctionne sur téléphone, tablette ou ordinateur.</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Types d’éléments</h2>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-border">
+					<th class="text-left text-foreground px-3 py-2">Type</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><strong class="text-foreground">Bouton</strong></td><td class="px-3 py-2">Cliquable — envoie un événement à Rawtoh lorsqu’on appuie dessus</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><strong class="text-foreground">Bascule</strong></td><td class="px-3 py-2">Cliquable — mène à un autre tableau (comme des pages)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><strong class="text-foreground">Texte</strong></td><td class="px-3 py-2">Affichage seul — présente des informations (mises à jour en temps réel)</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Chaque élément peut être personnalisé avec des couleurs, des images ou des vidéos d’arrière-plan, des libellés sur mesure et du CSS. Un élément peut s’étendre sur plusieurs cellules de la grille.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Événements</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Le Tableau émet un événement que vous pouvez utiliser comme <span class="text-trigger-fg">déclencheur</span> :
+	</p>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Événement</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">board.click</code></td><td class="px-3 py-2">Un bouton ou une bascule a été cliqué sur le tableau</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Le payload contient <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board_id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board_slug</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_id</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_slug</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_text</code> et <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element_type</code> — un <span class="text-trigger-fg">déclencheur</span> peut ainsi filtrer sur <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">event.payload.element_slug === "brb"</code>. Le clic est attribué à l’utilisateur Rawtoh qui a appuyé, visible dans le panneau Activité.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Mises à jour en direct</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		Rawtoh peut mettre à jour le tableau en temps réel depuis vos <span class="text-action-fg">actions</span>. Le tableau reflète ainsi l’état actuel de votre stream :
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element.update_text</code> — modifie le texte d’un bouton ou d’un élément</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element.update_color</code> — modifie la couleur d’un élément</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">element.update_image</code> — modifie l’image d’arrière-plan</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board.update_color</code> — modifie la couleur d’arrière-plan du tableau</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board.update_image</code> — modifie l’image d’arrière-plan du tableau</li>
+		<li><code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">board.list_elements</code> — liste les éléments d’un tableau, éventuellement filtrés par type</li>
+	</ul>
+	<p class="text-muted-foreground leading-7">
+		Les éléments sont désignés par leur <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">slug</code>, p. ex. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">{'module("board").notify("element.update_text", { slug: "subs", text: "142 subs" })'}</code>. Ces mises à jour sont <strong class="text-foreground">temporaires</strong> — elles changent ce qui est affiché sans modifier la conception du tableau. Idéal pour des informations dynamiques comme le nombre de spectateurs, la scène en cours ou le titre d’un morceau.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Exemples d’automatisations</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="text-event-fg font-medium">Clic sur le bouton « BRB »</span> → basculer OBS sur la scène BRB, couper le micro, publier un message dans le chat</li>
+		<li><span class="text-event-fg font-medium">Clic sur le bouton « Giveaway »</span> → tirer au sort un spectateur du chat, annoncer le gagnant</li>
+		<li><span class="text-event-fg font-medium">Clic sur le bouton « Shoutout »</span> → faire un shoutout au dernier raideur sur Twitch</li>
+		<li><span class="text-event-fg font-medium">Changement de scène dans OBS</span> → mettre à jour le tableau pour mettre en évidence le bouton de la scène active</li>
+		<li><span class="text-event-fg font-medium">Changement du nombre d’abonnés</span> → mettre à jour un élément de texte du tableau avec le nombre actuel</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Premiers pas</h2>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7">
+		<li>Ouvrez le site du module Tableau et connectez-vous avec votre compte Rawtoh (en tant que <strong class="text-foreground">propriétaire</strong> de l’organisation)</li>
+		<li>Dans le panneau d’administration, allez dans <strong class="text-foreground">Rawtoh</strong> et cliquez sur <strong class="text-foreground">Installer avec Rawtoh</strong> — le module crée son <span class="text-module-fg">instance</span>, enrôle sa paire de clés et se connecte. Aucun jeton à copier</li>
+		<li>Créez votre premier tableau, ajoutez des boutons et disposez-les dans la grille</li>
+		<li>Dans Rawtoh, créez des <span class="text-trigger-fg">déclencheurs</span> qui écoutent les événements <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">board.click</code></li>
+		<li>Partagez le lien du tableau avec votre équipe — invitez-les dans votre organisation et ils peuvent commencer à cliquer immédiatement</li>
+	</ol>
+</DocsLayout>

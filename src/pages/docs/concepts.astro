@@ -1,0 +1,185 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+
+const snippets = {
+  shared: [
+    '// /utils/format (shared script)',
+    'export function greet(name) {',
+    '  return `Hello, ${name}!`',
+    '}',
+  ].join('\n'),
+
+  sharedImport: [
+    'import { module } from "rawtoh"',
+    'import { greet } from "/utils/format"',
+    '',
+    'await module("twitch").request("chat.say", {',
+    '  message: greet(event.payload.username)',
+    '})',
+  ].join('\n'),
+
+  trigger: [
+    'import { event } from "rawtoh"',
+    '',
+    '// Only fire for messages starting with "!"',
+    'export default event.payload.message.startsWith("!")',
+  ].join('\n'),
+
+  action: [
+    'import { event, log, module } from "rawtoh"',
+    '',
+    '// Respond to a chat command',
+    'const user = event.payload.username',
+    '',
+    '// Call the Twitch module to send a message',
+    'await module("twitch").request("chat.say", {',
+    '  message: `Hello @${user}, welcome!`',
+    '})',
+    '',
+    '// Log for debugging',
+    'log("Greeted", user)',
+  ].join('\n'),
+};
+---
+
+<DocsLayout title="Core Concepts" description="Understand the building blocks of Rawtoh — events, triggers, actions, and processes.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh is built around a few simple ideas. Understanding these will help you build powerful automations.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">The automation loop</h2>
+	<p class="text-muted-foreground leading-7 mb-4">Every automation in Rawtoh follows the same flow:</p>
+	<div class="flex flex-wrap items-center gap-2 text-sm mb-4">
+		<span class="inline-flex items-center rounded-md bg-module-bg text-module-fg px-2.5 py-1 font-medium">Module</span>
+		<span class="text-muted-foreground">→ emits →</span>
+		<span class="inline-flex items-center rounded-md bg-event-bg text-event-fg px-2.5 py-1 font-medium">Event</span>
+		<span class="text-muted-foreground">→ matches →</span>
+		<span class="inline-flex items-center rounded-md bg-trigger-bg text-trigger-fg px-2.5 py-1 font-medium">Trigger</span>
+		<span class="text-muted-foreground">→ runs →</span>
+		<span class="inline-flex items-center rounded-md bg-action-bg text-action-fg px-2.5 py-1 font-medium">Action</span>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		This creates a <strong class="text-foreground">Process</strong> — a complete record of what happened, what ran, and whether it succeeded.
+	</p>
+
+	<h2 class="text-xl font-semibold text-event-fg mt-10 mb-4 border-b border-event-bg pb-2">Event</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		An <span class="text-event-fg font-medium">event</span> is something that happened. It's emitted by a <span class="text-module-fg">module</span> and represents a data point — a Twitch chat message, a song change on Spotify, an OBS scene switch, or anything your custom module sends.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">What's inside an event?</h3>
+	<div class="overflow-x-auto mb-4">
+		<table class="w-full text-sm">
+			<thead>
+				<tr class="border-b border-event-bg">
+					<th class="text-left text-event-fg px-3 py-2">Field</th>
+					<th class="text-left text-foreground px-3 py-2">Description</th>
+				</tr>
+			</thead>
+			<tbody class="text-muted-foreground">
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">name</code></td><td class="px-3 py-2">The event type, e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.message</code></td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">payload</code></td><td class="px-3 py-2">Arbitrary JSON data — the event content</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">emitter_group</code></td><td class="px-3 py-2">Which module type emitted it (e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">twitch</code>)</td></tr>
+				<tr class="border-b border-border"><td class="px-3 py-2"><code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">emitter_name</code></td><td class="px-3 py-2">Which specific instance emitted it (e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">main-bot</code>)</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="text-muted-foreground leading-7">
+		Events are stored and can be browsed in the Activity panel. You can favorite events to keep them from being purged during cleanup.
+	</p>
+
+	<h2 class="text-xl font-semibold text-trigger-fg mt-10 mb-4 border-b border-trigger-bg pb-2">Trigger</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		A <span class="text-trigger-fg font-medium">trigger</span> is a rule that watches for specific <span class="text-event-fg">events</span> and decides whether to execute an <span class="text-action-fg">action</span>. It connects an event pattern to a piece of code.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">How a trigger matches</h3>
+	<p class="text-muted-foreground leading-7 mb-2">A <span class="text-trigger-fg">trigger</span> fires when all of these are true:</p>
+	<ol class="list-decimal list-inside space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>The <span class="text-event-fg">event</span>'s <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">emitter_group</code> matches the trigger's module group</li>
+		<li>The <span class="text-event-fg">event</span>'s <code class="text-event-fg bg-event-bg px-1.5 py-0.5 rounded text-sm">name</code> matches the trigger's event name</li>
+		<li>The <span class="text-trigger-fg">trigger</span>'s TypeScript condition evaluates to a truthy value</li>
+		<li>The cooldown period has elapsed (if configured)</li>
+		<li>Both the <span class="text-trigger-fg">trigger</span> and its <span class="text-action-fg">action</span> are enabled</li>
+	</ol>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Trigger code</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		The trigger's <code class="text-trigger-fg bg-trigger-bg px-1.5 py-0.5 rounded text-sm">program</code> is a TypeScript module that imports the event from <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> and uses <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">export default</code> to decide whether the action should run:
+	</p>
+	<CodeBlock class="mb-4" code={snippets.trigger} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Cooldown</h3>
+	<p class="text-muted-foreground leading-7 mb-2">Triggers support a <span class="text-trigger-fg font-medium">cooldown</span> with two modes:</p>
+	<ul class="space-y-1 text-muted-foreground leading-7">
+		<li><strong class="text-foreground">Throttle</strong> — fires immediately, then ignores events for the duration</li>
+		<li><strong class="text-foreground">Debounce</strong> — waits for the duration with no new events before firing. Each new event resets the timer.</li>
+	</ul>
+
+	<h2 class="text-xl font-semibold text-action-fg mt-10 mb-4 border-b border-action-bg pb-2">Action</h2>
+	<p class="text-muted-foreground leading-7 mb-2">
+		An <span class="text-action-fg font-medium">action</span> is the code that runs when a <span class="text-trigger-fg">trigger</span> fires. Actions are TypeScript programs that can:
+	</p>
+	<ul class="space-y-1 text-muted-foreground leading-7 mb-4">
+		<li>Read the <span class="text-event-fg">event</span> payload that triggered them</li>
+		<li>Call methods on connected <span class="text-module-fg">modules</span> via <code class="text-module-fg bg-module-bg px-1.5 py-0.5 rounded text-sm">module()</code></li>
+		<li>Read, write and atomically update persistent data via <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code></li>
+		<li>Log output with <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log()</code></li>
+		<li>Pause execution with <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">await sleep(ms)</code></li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mb-4">
+		All of these are imported from the <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> module.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Action code example</h3>
+	<CodeBlock class="mb-4" code={snippets.action} />
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Organization</h3>
+	<p class="text-muted-foreground leading-7">
+		Actions are organized by <strong class="text-foreground">path</strong>, similar to a file system. For example: <code class="text-action-fg bg-action-bg px-1.5 py-0.5 rounded text-sm">/twitch/chat/greet</code> or <code class="text-action-fg bg-action-bg px-1.5 py-0.5 rounded text-sm">/obs/scene-switch</code>. This lets you group related automations into folders.
+	</p>
+
+	<h2 class="text-xl font-semibold text-shared-fg mt-10 mb-4 border-b border-shared-bg pb-2">Shared script</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		A <span class="text-shared-fg font-medium">shared script</span> is a reusable piece of code that can be imported by any <span class="text-trigger-fg">trigger</span> or <span class="text-action-fg">action</span>. They help you avoid duplicating logic across your automations.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-4">
+		<span class="text-shared-fg">Shared scripts</span> use standard TypeScript <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">export</code> / <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">import</code> syntax and are organized by path, just like <span class="text-action-fg">actions</span>.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">Example</h3>
+	<CodeBlock class="mb-4" code={snippets.shared} />
+	<p class="text-muted-foreground leading-7 mb-3">
+		Then import it in any <span class="text-action-fg">action</span> or <span class="text-trigger-fg">trigger</span>:
+	</p>
+	<CodeBlock class="mb-4" code={snippets.sharedImport} />
+	<p class="text-muted-foreground leading-7">
+		<span class="text-shared-fg">Shared scripts</span> can import from <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">"rawtoh"</code> and from other <span class="text-shared-fg">shared scripts</span>. They support both absolute paths (<code class="text-shared-fg bg-shared-bg px-1.5 py-0.5 rounded text-sm">/utils/format</code>) and relative paths (<code class="text-shared-fg bg-shared-bg px-1.5 py-0.5 rounded text-sm">./format</code>). Note: <span class="text-shared-fg">shared scripts</span> imported by <span class="text-trigger-fg">triggers</span> must not use <span class="text-action-fg">action</span>-only APIs (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">module</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">storage</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">sleep</code>).
+	</p>
+
+	<h2 class="text-xl font-semibold text-violet-400 mt-10 mb-4 border-b border-violet-500/20 pb-2">Companion</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		The <span class="text-violet-400 font-medium">Companion</span> is the AI assistant in the sidebar. It creates and edits <span class="text-trigger-fg">triggers</span>, <span class="text-action-fg">actions</span> and <span class="text-shared-fg">shared scripts</span> from a conversation, moves and renames them, opens them for you and filters the Explorer. It is a way to work on scripts, not a different kind of script: what it writes runs, logs and can be edited exactly like the ones you write yourself.
+	</p>
+	<p class="text-muted-foreground leading-7">
+		Every change to a script's code is shown as a diff you accept or reject, and deletions wait for your confirmation. See <a href="/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400">Companion</a> for the details.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Process</h2>
+	<p class="text-muted-foreground leading-7 mb-4">
+		A <strong class="text-foreground">process</strong> is an execution record. Every time an <span class="text-event-fg">event</span> matches a <span class="text-trigger-fg">trigger</span> and runs an <span class="text-action-fg">action</span>, a process is created to track the result.
+	</p>
+	<p class="text-muted-foreground leading-7 mb-2">A process contains:</p>
+	<ul class="space-y-1 text-muted-foreground leading-7">
+		<li>Which <span class="text-event-fg">event</span> triggered it</li>
+		<li>Which <span class="text-trigger-fg">trigger</span> matched</li>
+		<li>When it started and ended</li>
+		<li>Whether it succeeded or failed (with error details)</li>
+		<li><strong class="text-foreground">Process logs</strong> — output from <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">log()</code> calls in your <span class="text-action-fg">action</span> code</li>
+		<li><strong class="text-foreground">Module call logs</strong> — every RPC call your <span class="text-action-fg">action</span> made to a <span class="text-module-fg">module</span>, with parameters and timing</li>
+	</ul>
+	<p class="text-muted-foreground leading-7 mt-4">
+		You can review all processes in the <strong class="text-foreground">Activity panel</strong> of the script editor to debug and monitor your automations.
+	</p>
+</DocsLayout>

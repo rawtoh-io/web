@@ -1,0 +1,58 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Getting Started" description="Learn the basics of Rawtoh — connect tools, react to events, and automate everything.">
+	<p class="text-muted-foreground leading-7">
+		Rawtoh is a real-time automation platform. You connect external tools (<span class="text-module-fg">modules</span>), they emit <span class="text-event-fg">events</span>, and your scripts react to them instantly.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">How it works</h2>
+	<p class="text-muted-foreground leading-7 mb-4">Everything in Rawtoh follows one simple loop:</p>
+	<ol class="list-decimal list-inside space-y-2 text-muted-foreground leading-7">
+		<li><strong class="text-module-fg">Connect</strong> — Install a <span class="text-module-fg">module</span> and enroll it with a one-time token.</li>
+		<li><strong class="text-event-fg">Receive</strong> — The module emits <span class="text-event-fg">events</span> to Rawtoh.</li>
+		<li><strong class="text-trigger-fg">React</strong> — <span class="text-trigger-fg">Triggers</span> match events and run actions.</li>
+		<li><strong class="text-action-fg">Execute</strong> — <span class="text-action-fg">Actions</span> call methods on other modules.</li>
+	</ol>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Quick start</h2>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">1. Create an account</h3>
+	<p class="text-muted-foreground leading-7">
+		Go to <a href="https://app.rawtoh.io" class="text-primary hover:underline">Sign up</a> and create your account. You'll need to verify your email address before continuing. Then create your first organization — this is where all your modules, scripts, and data live.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">2. Set up a module</h3>
+	<p class="text-muted-foreground leading-7 mb-3">
+		The hosted modules — <a href="/docs/modules/twitch" class="text-foreground underline underline-offset-4 hover:text-module-fg">Twitch</a>, <a href="/docs/modules/obs" class="text-foreground underline underline-offset-4 hover:text-module-fg">OBS</a>, <a href="/docs/modules/board" class="text-foreground underline underline-offset-4 hover:text-module-fg">Board</a> — install themselves: open the module's site, sign in with your Rawtoh account, and click <strong class="text-foreground">Install with Rawtoh</strong>. Nothing to copy.
+	</p>
+	<p class="text-muted-foreground leading-7">
+		For any other module, head to <strong class="text-foreground">Module → Instances</strong> and add a <span class="text-module-fg">module instance</span>. You'll get an <strong class="text-foreground">enrollment token</strong> (<code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">rth_e_…</code>) — shown <strong class="text-foreground">once</strong>, valid for <strong class="text-foreground">15 minutes</strong> and for a <strong class="text-foreground">single use</strong>. Paste it into your module: it generates its own key pair, redeems the token, and from then on connects via WebSocket and starts sending <span class="text-event-fg">events</span>. See <a href="/docs/modules" class="text-foreground underline underline-offset-4 hover:text-module-fg">Modules</a> for the details.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">3. Write your first trigger + action</h3>
+	<p class="text-muted-foreground leading-7">
+		Open the <strong class="text-foreground">Script Editor</strong>. Create an <span class="text-action-fg">action</span> (the code that runs) and a <span class="text-trigger-fg">trigger</span> (the rule that fires it). Link the trigger to a specific event from your module, and enable both.
+	</p>
+	<p class="text-muted-foreground leading-7 mt-3">
+		Prefer to describe it? When AI is available for your organization, ask the <a href="/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400"><strong class="text-violet-400">Companion</strong></a> in the sidebar: explain what should happen and when, and it writes the <span class="text-trigger-fg">triggers</span> and <span class="text-action-fg">actions</span> for you.
+	</p>
+
+	<h3 class="text-lg font-semibold text-foreground mt-6 mb-3">4. Watch it work</h3>
+	<p class="text-muted-foreground leading-7">
+		When your <span class="text-module-fg">module</span> emits a matching <span class="text-event-fg">event</span>, Rawtoh will execute your <span class="text-action-fg">action</span> automatically. Check the <strong class="text-foreground">Activity panel</strong> to see process logs, output, and module calls.
+	</p>
+
+	<h2 class="text-xl font-semibold text-foreground mt-10 mb-4 border-b border-border pb-2">Key concepts at a glance</h2>
+	<ul class="space-y-3 text-muted-foreground leading-7">
+		<li><span class="inline-flex items-center rounded-md bg-event-bg text-event-fg px-2 py-0.5 text-xs font-medium">Event</span> — Something that happened — emitted by a module (e.g. <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">chat.message</code>, <code class="text-foreground bg-secondary px-1.5 py-0.5 rounded text-sm">eventsub.stream_online</code>).</li>
+		<li><span class="inline-flex items-center rounded-md bg-trigger-bg text-trigger-fg px-2 py-0.5 text-xs font-medium">Trigger</span> — A rule that watches for a specific event and decides if an action should run.</li>
+		<li><span class="inline-flex items-center rounded-md bg-action-bg text-action-fg px-2 py-0.5 text-xs font-medium">Action</span> — TypeScript code that runs when a trigger fires.</li>
+		<li><span class="inline-flex items-center rounded-md bg-module-bg text-module-fg px-2 py-0.5 text-xs font-medium">Module</span> — A definition for an integration (Twitch, OBS, etc.).</li>
+		<li><span class="inline-flex items-center rounded-md bg-module-bg text-module-fg px-2 py-0.5 text-xs font-medium">Module Instance</span> — An actual running connection of a module, authenticated by its own key pair.</li>
+		<li><span class="inline-flex items-center rounded-md bg-violet-500/10 text-violet-400 px-2 py-0.5 text-xs font-medium">Companion</span> — The <a href="/docs/ai" class="text-foreground underline underline-offset-4 hover:text-violet-400">AI assistant</a> in the sidebar that writes, edits and reorganizes your scripts on request.</li>
+		<li><strong class="text-foreground">Process</strong> — A record of one automation run: <span class="text-event-fg">event</span> → <span class="text-trigger-fg">trigger</span> → <span class="text-action-fg">action</span>.</li>
+		<li><strong class="text-foreground">Storage</strong> — A key-value store your scripts can read and write.</li>
+	</ul>
+</DocsLayout>
